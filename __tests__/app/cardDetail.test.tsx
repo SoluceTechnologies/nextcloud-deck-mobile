@@ -392,10 +392,16 @@ it('commits a task toggle in the description through the card actions', () => {
   expect(patch).toHaveBeenCalledWith(expect.anything(), { description: '- [x] a' });
 });
 
-it('opens the description editor from the edit affordance', () => {
+it('edits the description in place and saves it through the card actions', () => {
+  const { patch } = requireCardActionsMock();
   renderScreen();
-  fireEvent.press(screen.getByTestId('description-edit'));
-  expect(screen.getByTestId('editor-close')).toBeTruthy();
+
+  const editor = screen.getByTestId('rich-editor');
+  fireEvent(editor, 'focus');
+  fireEvent.changeText(editor, 'New notes');
+  fireEvent(editor, 'blur');
+
+  expect(patch).toHaveBeenCalledWith(expect.anything(), { description: 'New notes' });
 });
 
 it('renders the comments section with the observed comments', () => {
