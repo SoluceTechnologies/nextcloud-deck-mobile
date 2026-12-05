@@ -360,8 +360,8 @@ describe('createTaskRunner', () => {
     const syncBoardContentMock = jest.fn().mockResolvedValue(undefined);
     jest.spyOn(syncBoardContentModule, 'syncBoardContent').mockImplementation(syncBoardContentMock);
 
-    const db = {} as Database;
-    const account = {} as Account;
+    const db = { get: () => ({ query: () => ({ fetch: async () => [] }) }) } as unknown as Database;
+    const account = { id: 'acc-1' } as Account;
     const runner = createTaskRunner(db, account);
 
     await runner({
@@ -376,6 +376,25 @@ describe('createTaskRunner', () => {
       boardRemoteId: 'board-123',
       full: false,
     });
+  });
+
+  it('upgrades a board delta to a full sync once the board changed on the server', async () => {
+    const syncBoardContentMock = jest.fn().mockResolvedValue(true);
+    jest.spyOn(syncBoardContentModule, 'syncBoardContent').mockImplementation(syncBoardContentMock);
+
+    const board = { remoteId: 'board-1', lastModified: 100, etag: 'a' };
+    const db = { get: () => ({ query: () => ({ fetch: async () => [board] }) }) } as unknown as Database;
+    const runner = createTaskRunner(db, { id: 'acc-1' } as Account);
+    const delta = { kind: 'boardContent', boardRemoteId: 'board-1', full: false } as const;
+    const fullFlags = () => syncBoardContentMock.mock.calls.map(([p]) => p.full);
+
+    await runner({ ...delta, full: true });
+    await runner(delta);
+    board.lastModified = 200;
+    await runner(delta);
+    await runner(delta);
+
+    expect(fullFlags()).toEqual([true, false, true, false]);
   });
 
   it('routes changedBoards tasks to syncChangedBoards, with one memory of synced boards per runner', async () => {
