@@ -77,7 +77,7 @@ function setup({ enabled = true, onDrop = jest.fn(), onPress = jest.fn() } = {})
   render(
     <DragProvider enabled={enabled} onDrop={onDrop}>
       <FrameSeed />
-      <DraggableCard data={tile('c1')} stackId="s1" onPress={onPress} />
+      <DraggableCard data={tile('c1')} stackId="s1" gap={8} onPress={onPress} />
       <DragOverlay />
     </DragProvider>,
     { wrapper: ThemeWrapper },
