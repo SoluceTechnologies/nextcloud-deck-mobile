@@ -9,6 +9,7 @@ import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.internal.http.HttpMethod
 import okhttp3.internal.tls.OkHostnameVerifier
 import java.security.MessageDigest
 import java.security.cert.CertificateException
@@ -111,6 +112,7 @@ class TlsTrustModule : Module() {
           .build()
 
         val body = bodyB64?.let { Base64.decode(it, Base64.DEFAULT).toRequestBody(null) }
+          ?: if (HttpMethod.requiresRequestBody(method)) ByteArray(0).toRequestBody(null) else null
         val builder = Request.Builder().url(httpUrl).method(method, body)
         headers.forEach { (k, v) -> builder.addHeader(k, v) }
 

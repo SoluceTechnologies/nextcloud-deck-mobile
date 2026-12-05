@@ -30,7 +30,6 @@ import { LabelsSheet } from '@/features/card/components/LabelsSheet';
 import { dueStateOf } from '@/features/card/dueState';
 import { useCardDetailSync } from '@/features/card/hooks/useCardDetailSync';
 import { DescriptionEditor } from '@/features/card/markdown/DescriptionEditor';
-import { DescriptionView } from '@/features/card/markdown/DescriptionView';
 import {
   parseArray, participantName, participantsOf, type Participant,
 } from '@/features/card/participants';
@@ -75,7 +74,6 @@ export default function CardDetailScreen() {
   const [labelsSheetVisible, setLabelsSheetVisible] = useState(false);
   const [assigneesSheetVisible, setAssigneesSheetVisible] = useState(false);
   const [dependenciesSheetVisible, setDependenciesSheetVisible] = useState(false);
-  const [descriptionEditorVisible, setDescriptionEditorVisible] = useState(false);
   const [menuVisible, setMenuVisible] = useState(false);
   const [pickerPurpose, setPickerPurpose] = useState<'move' | 'copy' | null>(null);
   const [previewing, setPreviewing] = useState<Attachment | null>(null);
@@ -249,10 +247,10 @@ export default function CardDetailScreen() {
                 onPress={() => setColorSheetVisible(true)}
               />
             </List>
-            <DescriptionView
+            <DescriptionEditor
               markdown={card.description}
+              onSave={(md) => void cardActions.patch(card, { description: md }).catch(() => undefined)}
               onToggleTask={(next) => void cardActions.patch(card, { description: next }).catch(() => undefined)}
-              onEdit={() => setDescriptionEditorVisible(true)}
             />
             <AttachmentsSection
               attachments={attachments}
@@ -301,12 +299,6 @@ export default function CardDetailScreen() {
           </View>
         </ScrollView>
       </SafeAreaView>
-      <DescriptionEditor
-        visible={descriptionEditorVisible}
-        initial={card.description}
-        onClose={() => setDescriptionEditorVisible(false)}
-        onSave={(md) => void cardActions.patch(card, { description: md }).catch(() => undefined)}
-      />
       <ColorSheet
         visible={colorSheetVisible}
         value={card.color ?? null}

@@ -122,7 +122,7 @@ function StackColumnImpl({
             pushColumnState();
           }}
         >
-          <DraggableCard data={item} stackId={stackIdRef.current} onPress={onPress} />
+          <DraggableCard data={item} stackId={stackIdRef.current} gap={LIST_GAP} onPress={onPress} />
         </View>
       );
     },
@@ -177,7 +177,7 @@ function StackColumnImpl({
               data={cards}
               keyExtractor={keyExtractor}
               renderItem={renderItem}
-              removeClippedSubviews
+              removeClippedSubviews={false}
               onScroll={handleScroll}
               scrollEventThrottle={16}
               ListEmptyComponent={emptyComponent}

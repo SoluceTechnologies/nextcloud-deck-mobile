@@ -73,6 +73,8 @@ export function RawMarkdownEditor({ value, onChangeText }: RawMarkdownEditorProp
         onChangeText={onChangeText}
         onSelectionChange={handleSelectionChange}
         multiline
+        autoFocus
+        scrollEnabled={false}
         autoCapitalize="none"
         autoCorrect={false}
         textAlignVertical="top"
@@ -82,11 +84,10 @@ export function RawMarkdownEditor({ value, onChangeText }: RawMarkdownEditorProp
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
+  container: { gap: 8 },
   input: {
-    flex: 1,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
+    minHeight: 120,
+    padding: 0,
     fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace' }),
     fontSize: 14,
   },

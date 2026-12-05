@@ -377,6 +377,7 @@ function BoardColumns({
               data={stacks}
               keyExtractor={(item) => item.id}
               renderItem={renderStack}
+              removeClippedSubviews={false}
               onScroll={onScroll}
               scrollEventThrottle={16}
               onLayout={(e: LayoutChangeEvent) => {

@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, StyleSheet } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { StyleSheet } from 'react-native';
 import { useTheme } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import {
@@ -8,6 +7,7 @@ import {
   type EnrichedMarkdownTextInputInstance,
 } from 'react-native-enriched-markdown';
 import {
+  AlignLeft,
   Bold,
   Check,
   Heading1,
@@ -22,22 +22,23 @@ import {
   ListTodo,
   Quote,
   SquareCode,
+  SquarePen,
   Strikethrough,
-  X,
   type LucideIcon,
 } from 'lucide-react-native';
 
-import { IconButton, ScreenHeader, Typography, ViewContainer } from '@/ui/components';
+import { IconButton, Typography } from '@/ui/components';
+import { SectionCard } from '@/features/card/components/SectionCard';
 import { canUseRichEditor } from './unsupportedBlocks';
+import { DescriptionView } from './DescriptionView';
 import { RawMarkdownEditor } from './RawMarkdownEditor';
 import { MarkdownToolbar } from './MarkdownToolbar';
 import { useMarkdownStyle } from './markdownStyle';
 
 export interface DescriptionEditorProps {
-  visible: boolean;
-  initial: string;
-  onClose: () => void;
+  markdown: string;
   onSave: (markdown: string) => void;
+  onToggleTask: (next: string) => void;
 }
 
 type RichAction = { id: string; Icon: LucideIcon; run: (ref: EnrichedMarkdownTextInputInstance) => void };
@@ -68,7 +69,6 @@ const MARKDOWN_ONLY: ReadonlyArray<MarkdownOnlyAction> = [
   { id: 'codeBlock', Icon: SquareCode, snippet: '```\n\n```' },
 ];
 
-// No URL prompt in v0 — drop in a placeholder link the user edits in place.
 const LINK_ACTION: RichAction = { id: 'link', Icon: Link, run: (r) => r.insertLink('link', 'https://') };
 
 function appendBlock(markdown: string, snippet: string): string {
@@ -76,37 +76,71 @@ function appendBlock(markdown: string, snippet: string): string {
   return body ? `${body}\n\n${snippet}` : snippet;
 }
 
-export function DescriptionEditor({ visible, initial, onClose, onSave }: DescriptionEditorProps) {
+export function DescriptionEditor({ markdown, onSave, onToggleTask }: DescriptionEditorProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const markdownStyle = useMarkdownStyle();
   const editorRef = useRef<EnrichedMarkdownTextInputInstance>(null);
-  const [useRich, setUseRich] = useState(() => canUseRichEditor(initial));
-  const [rawValue, setRawValue] = useState(initial);
-  const [seed, setSeed] = useState(initial);
+  const [focused, setFocused] = useState(false);
+  const [raw, setRaw] = useState<string | null>(null);
+  const focusedRef = useRef(false);
+  const draftRef = useRef<string | null>(null);
+  const shownRef = useRef(markdown);
+  const latest = useRef({ markdown, onSave, raw });
+  latest.current = { markdown, onSave, raw };
+
+  const commit = (next: string | null) => {
+    if (next !== null && next !== latest.current.markdown) latest.current.onSave(next);
+  };
+
+  useEffect(
+    () => () => {
+      const { raw: pendingRaw } = latest.current;
+      commit(pendingRaw ?? draftRef.current);
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
 
   useEffect(() => {
-    if (visible) {
-      setUseRich(canUseRichEditor(initial));
-      setRawValue(initial);
-      setSeed(initial);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [visible]);
+    if (focusedRef.current || markdown === shownRef.current) return;
+    shownRef.current = markdown;
+    editorRef.current?.setValue(markdown);
+  }, [markdown]);
 
-  const finish = (markdown: string) => {
-    if (markdown !== seed) onSave(markdown);
-    onClose();
+  const handleFocus = () => {
+    focusedRef.current = true;
+    setFocused(true);
+  };
+
+  const handleBlur = () => {
+    focusedRef.current = false;
+    setFocused(false);
+    const draft = draftRef.current;
+    draftRef.current = null;
+    if (draft !== null) shownRef.current = draft;
+    commit(draft);
+  };
+
+  const handleChangeMarkdown = (next: string) => {
+    if (focusedRef.current) draftRef.current = next;
   };
 
   const switchToMarkdown = (snippet: string) => {
     editorRef.current
       ?.getMarkdown()
-      .then((markdown) => {
-        setRawValue(appendBlock(markdown, snippet));
-        setUseRich(false);
+      .then((current) => {
+        draftRef.current = null;
+        focusedRef.current = false;
+        setFocused(false);
+        setRaw(appendBlock(current, snippet));
       })
       .catch(() => undefined);
+  };
+
+  const finishRaw = () => {
+    commit(raw);
+    setRaw(null);
   };
 
   const run = (action: RichAction) => () => {
@@ -121,88 +155,66 @@ export function DescriptionEditor({ visible, initial, onClose, onSave }: Descrip
     ],
   ];
 
-  const handleSave = () => {
-    if (useRich) {
-      editorRef.current
-        ?.getMarkdown()
-        .then(finish)
-        .catch(() => undefined);
-    } else {
-      finish(rawValue);
-    }
-  };
+  const doneButton = (onPress: () => void) => (
+    <IconButton testID="description-done" accessibilityLabel={t('card.save')} size={32} onPress={onPress}>
+      <Check size={18} color={colors.primary} />
+    </IconButton>
+  );
+
+  if (raw !== null) {
+    return (
+      <SectionCard icon={<AlignLeft />} title={t('card.description')} action={doneButton(finishRaw)}>
+        <Typography testID="raw-editor-notice" variant="caption" color="secondary">
+          {t('card.rawEditorNotice')}
+        </Typography>
+        <RawMarkdownEditor value={raw} onChangeText={setRaw} />
+      </SectionCard>
+    );
+  }
+
+  if (!focused && !canUseRichEditor(markdown)) {
+    return <DescriptionView markdown={markdown} onToggleTask={onToggleTask} onEdit={() => setRaw(markdown)} />;
+  }
 
   return (
-    <Modal
-      visible={visible}
-      animationType="slide"
-      presentationStyle={Platform.OS === 'ios' ? 'pageSheet' : undefined}
-      onRequestClose={onClose}
+    <SectionCard
+      icon={<AlignLeft />}
+      title={t('card.description')}
+      action={
+        focused ? (
+          doneButton(() => editorRef.current?.blur())
+        ) : (
+          <IconButton
+            testID="description-edit"
+            accessibilityLabel={t('card.description')}
+            size={32}
+            onPress={() => editorRef.current?.focus()}
+          >
+            <SquarePen size={18} color={colors.textTertiary} />
+          </IconButton>
+        )
+      }
     >
-      <ViewContainer>
-        <SafeAreaView style={styles.flex}>
-          <ScreenHeader
-            title={t('card.description')}
-            left={
-              <IconButton
-                testID="editor-close"
-                variant="ghost"
-                glass
-                round
-                size={40}
-                accessibilityLabel={t('common.close')}
-                onPress={onClose}
-              >
-                <X size={22} color={colors.text} />
-              </IconButton>
-            }
-            right={
-              <IconButton
-                testID="editor-save"
-                variant="ghost"
-                glass
-                round
-                size={40}
-                accessibilityLabel={t('card.save')}
-                onPress={handleSave}
-              >
-                <Check size={22} color={colors.primary} />
-              </IconButton>
-            }
-          />
-          <KeyboardAvoidingView style={styles.flex} behavior="padding">
-            {useRich ? (
-              <>
-                <MarkdownToolbar testIDPrefix="md" groups={richGroups} />
-                <EnrichedMarkdownTextInput
-                  key={visible ? 'open' : 'closed'}
-                  ref={editorRef}
-                  defaultValue={initial}
-                  testID="rich-editor"
-                  markdownStyle={markdownStyle}
-                  cursorColor={colors.primary}
-                  selectionColor={`${colors.primary}55`}
-                  placeholderTextColor={colors.textTertiary}
-                  style={{ ...styles.flex, ...styles.editor, color: colors.text }}
-                />
-              </>
-            ) : (
-              <>
-                <Typography testID="raw-editor-notice" color="secondary" style={styles.notice}>
-                  {t('card.rawEditorNotice')}
-                </Typography>
-                <RawMarkdownEditor value={rawValue} onChangeText={setRawValue} />
-              </>
-            )}
-          </KeyboardAvoidingView>
-        </SafeAreaView>
-      </ViewContainer>
-    </Modal>
+      {focused ? <MarkdownToolbar testIDPrefix="md" groups={richGroups} /> : null}
+      <EnrichedMarkdownTextInput
+        ref={editorRef}
+        defaultValue={markdown}
+        testID="rich-editor"
+        placeholder={t('card.addDescription')}
+        scrollEnabled={false}
+        markdownStyle={markdownStyle}
+        cursorColor={colors.primary}
+        selectionColor={`${colors.primary}55`}
+        placeholderTextColor={colors.textSecondary}
+        style={{ ...styles.editor, color: colors.text }}
+        onFocus={handleFocus}
+        onBlur={handleBlur}
+        onChangeMarkdown={handleChangeMarkdown}
+      />
+    </SectionCard>
   );
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
-  editor: { paddingHorizontal: 16, paddingTop: 12 },
-  notice: { paddingHorizontal: 16, paddingBottom: 8 },
+  editor: { minHeight: 24, padding: 0 },
 });
