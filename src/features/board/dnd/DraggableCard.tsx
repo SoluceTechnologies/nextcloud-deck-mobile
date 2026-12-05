@@ -1,27 +1,31 @@
 import { useRef } from 'react';
 import { View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import Reanimated, { runOnJS, useAnimatedStyle } from 'react-native-reanimated';
+import Reanimated, { runOnJS, useAnimatedStyle, withTiming } from 'react-native-reanimated';
 
+import { useSettingsStore } from '@/stores/settingsStore';
 import { haptic } from '@/utils/haptics';
 import { CardTile, type CardTileData } from '../components/CardTile';
 import { useDrag } from './DragContext';
-import { targetAt, type DragTarget } from './dragController';
+import { targetAt, tileShift, type DragTarget } from './dragController';
 
 const LONG_PRESS_MS = 350;
 const ACTIVE_OPACITY = 0.4;
+const SHIFT_MS = 150;
 
 export type DraggableCardProps = {
   data: CardTileData;
   stackId: string;
+  gap: number;
   onPress: () => void;
 };
 
-export function DraggableCard({ data, stackId, onPress }: DraggableCardProps) {
+export function DraggableCard({ data, stackId, gap, onPress }: DraggableCardProps) {
   const cardId = data.card.id;
   const viewRef = useRef<View>(null);
   const { activeId, x, y, originX, originY, width, startX, startY, target, frame, setActiveData, onDrop, enabled } =
     useDrag();
+  const reduceMotion = useSettingsStore((s) => s.reduceMotion);
 
   function begin() {
     haptic();
@@ -50,6 +54,7 @@ export function DraggableCard({ data, stackId, onPress }: DraggableCardProps) {
     .onStart((e) => {
       'worklet';
       activeId.value = cardId;
+      target.value = null;
       x.value = e.absoluteX;
       y.value = e.absoluteY;
       startX.value = e.absoluteX;
@@ -66,13 +71,20 @@ export function DraggableCard({ data, stackId, onPress }: DraggableCardProps) {
       'worklet';
       if (activeId.value !== cardId) return;
       const t = target.value;
+      target.value = null;
       activeId.value = null;
       runOnJS(finish)(t);
     });
 
-  const style = useAnimatedStyle(() => ({
-    opacity: activeId.value === cardId ? ACTIVE_OPACITY : 1,
-  }));
+  const style = useAnimatedStyle(() => {
+    const shift = tileShift(cardId, stackId, activeId.value, target.value, frame.value, gap);
+    return {
+      opacity: activeId.value === cardId ? ACTIVE_OPACITY : 1,
+      transform: [
+        { translateY: target.value === null || reduceMotion ? shift : withTiming(shift, { duration: SHIFT_MS }) },
+      ],
+    };
+  });
 
   return (
     <GestureDetector gesture={gesture}>
