@@ -4,6 +4,7 @@ import de from '../../src/locales/de.json';
 import es from '../../src/locales/es.json';
 import itLocale from '../../src/locales/it.json';
 import ru from '../../src/locales/ru.json';
+import ja from '../../src/locales/ja.json';
 
 // A language's plural forms are its own (CLDR): de/es/it need one+other,
 // ru needs one+few+many+other. Comparing raw key sets would therefore call a
@@ -27,7 +28,7 @@ function stems(obj: Record<string, unknown>): string[] {
 describe('locale parity', () => {
   const base = stems(en);
   it.each([
-    ['fr', fr], ['de', de], ['es', es], ['it', itLocale], ['ru', ru],
+    ['fr', fr], ['de', de], ['es', es], ['it', itLocale], ['ru', ru], ['ja', ja],
   ])('%s has exactly the same keys as en', (_name, locale) => {
     expect(stems(locale as Record<string, unknown>)).toEqual(base);
   });

@@ -35,6 +35,8 @@ const config: ExpoConfig = {
         icon: './assets/icon-ios.icon',
         infoPlist: {
             CFBundleDisplayName: 'Nextcloud Deck',
+            CFBundleLocalizations: ['en', 'fr', 'de', 'es', 'it', 'ru', 'pt', 'nl', 'oc', 'ja'],
+            CFBundleAllowMixedLocalizations: true,
             ITSAppUsesNonExemptEncryption: false,
             NSAppTransportSecurity: {
                 NSAllowsArbitraryLoads: true,
