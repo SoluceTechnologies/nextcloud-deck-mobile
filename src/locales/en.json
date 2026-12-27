@@ -14,7 +14,8 @@
     "errorRateLimited": "Too many requests. Please wait a moment and try again.",
     "errorRateLimitedRetry": "Too many requests. Please try again in {{seconds}}s.",
     "back": "Back",
-    "errorRejected": "The server refused this change."
+    "errorRejected": "The server refused this change.",
+    "errorTooLarge": "This file is too large for your server."
   },
   "tabs": {
     "today": "Today",
@@ -252,7 +253,6 @@
     "clearColor": "Clear color",
     "files": "Files",
     "noFiles": "No files",
-    "noFilesHint": "Attach a photo, a document, or a Nextcloud file.",
     "preview": {
       "unsupported": "This file cannot be previewed in the app.",
       "tooLarge": "This file is too large to preview here.",
@@ -329,7 +329,14 @@
       "created": "Created",
       "modified": "Modified"
     },
-    "readOnly": "Read only. You can view this board but not change it."
+    "readOnly": "Read only. You can view this board but not change it.",
+    "addPhotos": "Add photos",
+    "sendingFile": "Sending…",
+    "addFileOffline": "Connect to the internet to add a file.",
+    "addFileUnsynced": "You can add files once this card is synced.",
+    "photos": "Photos",
+    "documents": "Files",
+    "addFiles": "Add files"
   },
   "board": {
     "addCard": "Add a card",

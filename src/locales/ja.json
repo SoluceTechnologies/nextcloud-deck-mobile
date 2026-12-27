@@ -14,7 +14,8 @@
     "errorRateLimited": "リクエストが多すぎます。しばらく待ってからもう一度お試しください。",
     "errorRateLimitedRetry": "リクエストが多すぎます。{{seconds}}秒後にもう一度お試しください。",
     "back": "戻る",
-    "errorRejected": "サーバーがこの変更を拒否しました。"
+    "errorRejected": "サーバーがこの変更を拒否しました。",
+    "errorTooLarge": "このファイルはサーバーの上限を超えています。"
   },
   "tabs": {
     "today": "今日",
@@ -252,7 +253,6 @@
     "clearColor": "色をクリア",
     "files": "ファイル",
     "noFiles": "ファイルなし",
-    "noFilesHint": "写真、ドキュメント、または Nextcloud のファイルを添付します。",
     "preview": {
       "unsupported": "このファイルはアプリ内でプレビューできません。",
       "tooLarge": "このファイルはサイズが大きすぎるためプレビューできません。",
@@ -329,7 +329,14 @@
       "created": "作成日時",
       "modified": "更新日時"
     },
-    "readOnly": "閲覧のみ。このボードは表示できますが、変更はできません。"
+    "readOnly": "閲覧のみ。このボードは表示できますが、変更はできません。",
+    "addPhotos": "写真を追加",
+    "sendingFile": "送信中…",
+    "addFileOffline": "ファイルを追加するにはインターネットに接続してください。",
+    "addFileUnsynced": "このカードが同期されるとファイルを追加できます。",
+    "photos": "写真",
+    "documents": "ファイル",
+    "addFiles": "ファイルを追加"
   },
   "board": {
     "addCard": "カードを追加",

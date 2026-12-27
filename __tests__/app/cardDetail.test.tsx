@@ -517,10 +517,10 @@ describe('the details block', () => {
 });
 
 describe('the empty states', () => {
-  it('explains an empty file list rather than only naming it', () => {
+  it('offers to add files where the empty list would be', () => {
     renderScreen();
-    expect(screen.getByTestId('files-empty')).toBeTruthy();
-    expect(screen.getByText('card.noFilesHint')).toBeTruthy();
+    expect(screen.getByLabelText('card.addPhotos')).toBeTruthy();
+    expect(screen.getByLabelText('card.addFiles')).toBeTruthy();
   });
 
   it('explains an empty comment thread', () => {

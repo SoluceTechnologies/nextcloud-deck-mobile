@@ -14,7 +14,8 @@
     "errorRateLimited": "Zu viele Anfragen. Bitte warten Sie kurz und versuchen Sie es erneut.",
     "errorRateLimitedRetry": "Zu viele Anfragen. Bitte in {{seconds}} s erneut versuchen.",
     "back": "Zurück",
-    "errorRejected": "Der Server hat diese Änderung abgelehnt."
+    "errorRejected": "Der Server hat diese Änderung abgelehnt.",
+    "errorTooLarge": "Diese Datei ist zu groß für Ihren Server."
   },
   "tabs": {
     "today": "Heute",
@@ -252,7 +253,6 @@
     "clearColor": "Farbe entfernen",
     "files": "Dateien",
     "noFiles": "Keine Dateien",
-    "noFilesHint": "Hänge ein Foto, ein Dokument oder eine Nextcloud-Datei an.",
     "preview": {
       "unsupported": "Diese Datei kann in der App nicht angezeigt werden.",
       "tooLarge": "Diese Datei ist zu groß für eine Vorschau hier.",
@@ -329,7 +329,14 @@
       "created": "Erstellt",
       "modified": "Geändert"
     },
-    "readOnly": "Schreibgeschützt. Sie können dieses Board ansehen, aber nicht ändern."
+    "readOnly": "Schreibgeschützt. Sie können dieses Board ansehen, aber nicht ändern.",
+    "addPhotos": "Fotos hinzufügen",
+    "sendingFile": "Wird gesendet…",
+    "addFileOffline": "Stellen Sie eine Internetverbindung her, um eine Datei hinzuzufügen.",
+    "addFileUnsynced": "Sie können Dateien hinzufügen, sobald diese Karte synchronisiert ist.",
+    "photos": "Fotos",
+    "documents": "Dateien",
+    "addFiles": "Dateien hinzufügen"
   },
   "board": {
     "addCard": "Karte hinzufügen",

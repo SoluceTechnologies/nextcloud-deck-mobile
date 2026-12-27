@@ -14,7 +14,8 @@
     "errorRateLimited": "Troppe richieste. Attendi un momento e riprova.",
     "errorRateLimitedRetry": "Troppe richieste. Riprova tra {{seconds}} s.",
     "back": "Indietro",
-    "errorRejected": "Il server ha rifiutato questa modifica."
+    "errorRejected": "Il server ha rifiutato questa modifica.",
+    "errorTooLarge": "Questo file è troppo grande per il tuo server."
   },
   "tabs": {
     "today": "Oggi",
@@ -252,7 +253,6 @@
     "clearColor": "Rimuovi colore",
     "files": "File",
     "noFiles": "Nessun file",
-    "noFilesHint": "Allega una foto, un documento o un file Nextcloud.",
     "preview": {
       "unsupported": "Questo file non può essere visualizzato nell'app.",
       "tooLarge": "Questo file è troppo grande per l'anteprima qui.",
@@ -329,7 +329,14 @@
       "created": "Creata",
       "modified": "Modificata"
     },
-    "readOnly": "Sola lettura. Puoi vedere questa bacheca, ma non modificarla."
+    "readOnly": "Sola lettura. Puoi vedere questa bacheca, ma non modificarla.",
+    "addPhotos": "Aggiungi foto",
+    "sendingFile": "Invio…",
+    "addFileOffline": "Connettiti a Internet per aggiungere un file.",
+    "addFileUnsynced": "Potrai aggiungere file quando questa scheda sarà sincronizzata.",
+    "photos": "Foto",
+    "documents": "File",
+    "addFiles": "Aggiungi file"
   },
   "board": {
     "addCard": "Aggiungi una scheda",

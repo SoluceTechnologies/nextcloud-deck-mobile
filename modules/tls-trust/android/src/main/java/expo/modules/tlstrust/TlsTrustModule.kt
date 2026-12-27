@@ -1,16 +1,24 @@
 package expo.modules.tlstrust
 
+import android.net.Uri
 import android.util.Base64
 import expo.modules.kotlin.Promise
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.MediaType
+import okhttp3.MediaType.Companion.toMediaTypeOrNull
+import okhttp3.MultipartBody
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.RequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.internal.http.HttpMethod
 import okhttp3.internal.tls.OkHostnameVerifier
+import okio.BufferedSink
+import okio.source
+import java.io.FileNotFoundException
 import java.security.MessageDigest
 import java.security.cert.CertificateException
 import java.security.cert.X509Certificate
@@ -97,58 +105,98 @@ class TlsTrustModule : Module() {
     }
 
     AsyncFunction("request") { params: Map<String, Any?>, promise: Promise ->
-      try {
-        val urlStr = params["url"] as String
+      send(params, promise, 20000L) {
         val method = params["method"] as? String ?: "GET"
-        @Suppress("UNCHECKED_CAST")
-        val headers = (params["headers"] as? Map<String, String>) ?: emptyMap()
         val bodyB64 = params["bodyBase64"] as? String
-        val timeoutMs = (params["timeoutMs"] as? Number)?.toLong() ?: 20000L
-
-        val httpUrl = urlStr.toHttpUrl()
-        val hostKey = hostKey(httpUrl)
-        val client = clientFor(hostKey).newBuilder()
-          .callTimeout(timeoutMs, TimeUnit.MILLISECONDS)
-          .build()
-
         val body = bodyB64?.let { Base64.decode(it, Base64.DEFAULT).toRequestBody(null) }
           ?: if (HttpMethod.requiresRequestBody(method)) ByteArray(0).toRequestBody(null) else null
-        val builder = Request.Builder().url(httpUrl).method(method, body)
-        headers.forEach { (k, v) -> builder.addHeader(k, v) }
+        method to body
+      }
+    }
 
-        client.newCall(builder.build()).execute().use { resp ->
-          val bytes = resp.body?.bytes() ?: ByteArray(0)
-          val responseHeaders = HashMap<String, String>()
-          resp.headers.forEach { responseHeaders[it.first] = it.second }
-          promise.resolve(
-            mapOf(
-              "type" to "response",
-              "status" to resp.code,
-              "headers" to responseHeaders,
-              "bodyBase64" to Base64.encodeToString(bytes, Base64.NO_WRAP),
-            )
+    AsyncFunction("upload") { params: Map<String, Any?>, promise: Promise ->
+      send(params, promise, 300000L) {
+        @Suppress("UNCHECKED_CAST")
+        val fields = (params["fields"] as? Map<String, String>) ?: emptyMap()
+        val body = MultipartBody.Builder().setType(MultipartBody.FORM)
+        fields.forEach { (name, value) -> body.addFormDataPart(name, value) }
+        val mimeType = (params["mimeType"] as? String ?: "application/octet-stream").toMediaTypeOrNull()
+        body.addFormDataPart(
+          "file",
+          params["fileName"] as String,
+          UriRequestBody(Uri.parse(params["fileUri"] as String), mimeType),
+        )
+        "POST" to body.build()
+      }
+    }
+  }
+
+  private inner class UriRequestBody(private val uri: Uri, private val mimeType: MediaType?) : RequestBody() {
+    private val resolver = requireNotNull(appContext.reactContext).contentResolver
+
+    override fun contentType(): MediaType? = mimeType
+
+    override fun contentLength(): Long =
+      resolver.openAssetFileDescriptor(uri, "r")?.use { it.length } ?: -1L
+
+    override fun writeTo(sink: BufferedSink) {
+      val stream = resolver.openInputStream(uri) ?: throw FileNotFoundException(uri.toString())
+      stream.source().use { sink.writeAll(it) }
+    }
+  }
+
+  private fun send(
+    params: Map<String, Any?>,
+    promise: Promise,
+    defaultTimeoutMs: Long,
+    methodAndBody: () -> Pair<String, RequestBody?>,
+  ) {
+    try {
+      @Suppress("UNCHECKED_CAST")
+      val headers = (params["headers"] as? Map<String, String>) ?: emptyMap()
+      val timeoutMs = (params["timeoutMs"] as? Number)?.toLong() ?: defaultTimeoutMs
+      val httpUrl = (params["url"] as String).toHttpUrl()
+      val client = clientFor(hostKey(httpUrl)).newBuilder()
+        .callTimeout(timeoutMs, TimeUnit.MILLISECONDS)
+        .readTimeout(timeoutMs, TimeUnit.MILLISECONDS)
+        .writeTimeout(timeoutMs, TimeUnit.MILLISECONDS)
+        .build()
+
+      val (method, body) = methodAndBody()
+      val builder = Request.Builder().url(httpUrl).method(method, body)
+      headers.forEach { (k, v) -> builder.addHeader(k, v) }
+
+      client.newCall(builder.build()).execute().use { resp ->
+        val bytes = resp.body?.bytes() ?: ByteArray(0)
+        val responseHeaders = HashMap<String, String>()
+        resp.headers.forEach { responseHeaders[it.first] = it.second }
+        promise.resolve(
+          mapOf(
+            "type" to "response",
+            "status" to resp.code,
+            "headers" to responseHeaders,
+            "bodyBase64" to Base64.encodeToString(bytes, Base64.NO_WRAP),
           )
-        }
-      } catch (e: Exception) {
-        val untrusted = generateSequence(e as Throwable?) { it.cause }
-          .firstOrNull { it is UntrustedCertException } as? UntrustedCertException
-        if (untrusted != null) {
-          val cert = untrusted.cert
-          val httpUrl = (params["url"] as String).toHttpUrl()
-          promise.resolve(
-            mapOf(
-              "type" to "untrusted_cert",
-              "host" to hostKey(httpUrl),
-              "sha256" to sha256Hex(cert),
-              "subject" to cert.subjectDN.name,
-              "issuer" to cert.issuerDN.name,
-              "notBefore" to iso(cert.notBefore),
-              "notAfter" to iso(cert.notAfter),
-            )
+        )
+      }
+    } catch (e: Exception) {
+      val untrusted = generateSequence(e as Throwable?) { it.cause }
+        .firstOrNull { it is UntrustedCertException } as? UntrustedCertException
+      if (untrusted != null) {
+        val cert = untrusted.cert
+        promise.resolve(
+          mapOf(
+            "type" to "untrusted_cert",
+            "host" to hostKey((params["url"] as String).toHttpUrl()),
+            "sha256" to sha256Hex(cert),
+            "subject" to cert.subjectDN.name,
+            "issuer" to cert.issuerDN.name,
+            "notBefore" to iso(cert.notBefore),
+            "notAfter" to iso(cert.notAfter),
           )
-        } else {
-          promise.reject("REQUEST_FAILED", e.message ?: "request failed", e)
-        }
+        )
+      } else {
+        promise.reject("REQUEST_FAILED", e.message ?: "request failed", e)
       }
     }
   }

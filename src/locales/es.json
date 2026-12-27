@@ -14,7 +14,8 @@
     "errorRateLimited": "Demasiadas solicitudes. Espera un momento e inténtalo de nuevo.",
     "errorRateLimitedRetry": "Demasiadas solicitudes. Inténtalo de nuevo en {{seconds}} s.",
     "back": "Atrás",
-    "errorRejected": "El servidor rechazó este cambio."
+    "errorRejected": "El servidor rechazó este cambio.",
+    "errorTooLarge": "Este archivo es demasiado grande para tu servidor."
   },
   "tabs": {
     "today": "Hoy",
@@ -252,7 +253,6 @@
     "clearColor": "Quitar color",
     "files": "Archivos",
     "noFiles": "Sin archivos",
-    "noFilesHint": "Adjunta una foto, un documento o un archivo de Nextcloud.",
     "preview": {
       "unsupported": "Este archivo no se puede previsualizar en la aplicación.",
       "tooLarge": "Este archivo es demasiado grande para previsualizarlo aquí.",
@@ -329,7 +329,14 @@
       "created": "Creada",
       "modified": "Modificada"
     },
-    "readOnly": "Solo lectura. Puedes ver este tablero, pero no modificarlo."
+    "readOnly": "Solo lectura. Puedes ver este tablero, pero no modificarlo.",
+    "addPhotos": "Añadir fotos",
+    "sendingFile": "Enviando…",
+    "addFileOffline": "Conéctate a internet para añadir un archivo.",
+    "addFileUnsynced": "Podrás añadir archivos cuando esta tarjeta esté sincronizada.",
+    "photos": "Fotos",
+    "documents": "Archivos",
+    "addFiles": "Añadir archivos"
   },
   "board": {
     "addCard": "Añadir una tarjeta",

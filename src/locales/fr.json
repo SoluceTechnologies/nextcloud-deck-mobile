@@ -14,7 +14,8 @@
     "errorRateLimited": "Trop de requêtes. Patientez un instant puis réessayez.",
     "errorRateLimitedRetry": "Trop de requêtes. Réessayez dans {{seconds}} s.",
     "back": "Retour",
-    "errorRejected": "Le serveur a refusé cette modification."
+    "errorRejected": "Le serveur a refusé cette modification.",
+    "errorTooLarge": "Ce fichier est trop volumineux pour votre serveur."
   },
   "tabs": {
     "today": "Aujourd'hui",
@@ -252,7 +253,6 @@
     "clearColor": "Effacer la couleur",
     "files": "Fichiers",
     "noFiles": "Aucun fichier",
-    "noFilesHint": "Joignez une photo, un document ou un fichier Nextcloud.",
     "preview": {
       "unsupported": "Ce fichier ne peut pas être prévisualisé dans l'application.",
       "tooLarge": "Ce fichier est trop volumineux pour être prévisualisé ici.",
@@ -329,7 +329,14 @@
       "created": "Créée",
       "modified": "Modifiée"
     },
-    "readOnly": "Lecture seule. Vous pouvez consulter ce tableau, mais pas le modifier."
+    "readOnly": "Lecture seule. Vous pouvez consulter ce tableau, mais pas le modifier.",
+    "addPhotos": "Ajouter des photos",
+    "sendingFile": "Envoi…",
+    "addFileOffline": "Connectez-vous à Internet pour ajouter un fichier.",
+    "addFileUnsynced": "Vous pourrez ajouter des fichiers une fois cette carte synchronisée.",
+    "photos": "Photos",
+    "documents": "Fichiers",
+    "addFiles": "Ajouter des fichiers"
   },
   "board": {
     "addCard": "Ajouter une carte",

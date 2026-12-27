@@ -2,7 +2,10 @@ import {
   fetchAttachments,
   normalizeAttachment,
   attachmentDownloadUrl,
+  uploadAttachment,
 } from '../../../src/services/deck/attachments';
+import { utf8ToBase64 } from '../../../src/services/shared/base64';
+import { TlsTrust } from '../../../src/services/shared/nativeTlsTrust';
 
 const account = {
   baseUrl: 'https://cloud.example.com',
@@ -28,8 +31,6 @@ function notModified() {
   return { ok: false, status: 304, headers: { get: () => null }, text: async () => '' };
 }
 
-// A 200 that carries no body at all. `deckRequest` cannot parse it into a list,
-// so it is no more an answer than a 304 is.
 function emptyBody() {
   return { ok: true, status: 200, headers: { get: () => null }, text: async () => '' };
 }
@@ -66,7 +67,6 @@ it('returns null on 304 and on a body-less 200', async () => {
   await expect(fetchAttachments(account, ref)).resolves.toBeNull();
 });
 
-// The v1.1 display route carries the type as its own path segment.
 it('builds a download url with the type segment before the id', () => {
   const url = attachmentDownloadUrl(
     account,
@@ -82,4 +82,35 @@ it('defaults an unknown mime rather than emitting undefined', () => {
 
 it('defaults a missing size to zero', () => {
   expect(normalizeAttachment({ id: 3, data: 'x' } as never).size).toBe(0);
+});
+
+describe('uploadAttachment', () => {
+  const upload = TlsTrust.upload as jest.Mock;
+  const file = { uri: 'file:///cache/plan.pdf', name: 'plan.pdf', mimeType: 'application/pdf', size: 10 };
+  const answer = (status: number, body: unknown) => ({
+    type: 'response',
+    status,
+    headers: {},
+    bodyBase64: utf8ToBase64(JSON.stringify(body)),
+  });
+
+  it('stores the file in Nextcloud Files, like Deck on the web', async () => {
+    upload.mockResolvedValue(answer(200, { id: 3, type: 'file', data: 'plan.pdf', createdAt: 1, createdBy: 'john', extendedData: { filesize: 10, mimetype: 'application/pdf' } }));
+
+    const attachment = await uploadAttachment(account, ref, file);
+
+    expect(attachment).toMatchObject({ remoteId: '3', attachmentType: 'file', fileName: 'plan.pdf', size: 10 });
+    expect(upload.mock.calls[0][0]).toMatchObject({
+      url: 'https://cloud.example.com/index.php/apps/deck/api/v1.1/boards/1/stacks/2/cards/42/attachments',
+      fields: { type: 'file' },
+      fileName: 'plan.pdf',
+    });
+    expect(upload.mock.calls[0][0].headers['OCS-APIRequest']).toBe('true');
+  });
+
+  it('throws the HTTP status when the server refuses the file', async () => {
+    upload.mockResolvedValue(answer(413, {}));
+
+    await expect(uploadAttachment(account, ref, file)).rejects.toMatchObject({ status: 413 });
+  });
 });

@@ -16,6 +16,7 @@ import { useCardAttachments, useCardComments } from '@/database/hooks/useCardDet
 import type Attachment from '@/database/models/Attachment';
 import { useBoardLabels, useCardAssignees, useCardLabels } from '@/database/hooks/useCardRelations';
 import { useCardActions } from '@/features/board/hooks/useCardActions';
+import { dismissUpload, enqueueUploads, retryUpload, useUploadStore } from '@/features/card/attachmentUploads';
 import { AssigneesSheet } from '@/features/card/components/AssigneesSheet';
 import { AttachmentPreview } from '@/features/card/components/AttachmentPreview';
 import { AttachmentsSection } from '@/features/card/components/AttachmentsSection';
@@ -34,7 +35,9 @@ import { DescriptionView } from '@/features/card/markdown/DescriptionView';
 import {
   parseArray, participantName, participantsOf, type Participant,
 } from '@/features/card/participants';
+import { pickFiles, type FileSource } from '@/features/card/pickFiles';
 import { attachmentDownloadUrl } from '@/services/deck/attachments';
+import { useIsOnline } from '@/services/shared/network';
 import {
   Checkbox, IconButton, IconTile, Item, List, ScreenHeader, SectionHeader, Typography,
   ViewContainer,
@@ -70,7 +73,10 @@ export default function CardDetailScreen() {
   const cardActions = useCardActions(accountId);
   const comments = useCardComments(accountId, card?.id ?? null);
   const attachments = useCardAttachments(accountId, card?.id ?? null);
-  const { hasMore, loadMore, loading: detailLoading } = useCardDetailSync(accountId, id);
+  const { hasMore, loadMore, refresh, loading: detailLoading } = useCardDetailSync(accountId, id);
+  const online = useIsOnline();
+  const allUploads = useUploadStore((s) => s.uploads);
+  const uploads = useMemo(() => allUploads.filter((u) => u.cardLocalId === id), [allUploads, id]);
   const [colorSheetVisible, setColorSheetVisible] = useState(false);
   const [labelsSheetVisible, setLabelsSheetVisible] = useState(false);
   const [assigneesSheetVisible, setAssigneesSheetVisible] = useState(false);
@@ -138,6 +144,12 @@ export default function CardDetailScreen() {
     board?.remoteId && stack?.remoteId && card.remoteId
       ? { boardRemoteId: board.remoteId, stackRemoteId: stack.remoteId, cardRemoteId: card.remoteId }
       : null;
+
+  const addFiles = async (source: FileSource) => {
+    if (!activeAccount || !attachmentRef) return;
+    const files = await pickFiles(source);
+    enqueueUploads({ account: activeAccount, ref: attachmentRef, cardLocalId: card.id, files, onUploaded: refresh });
+  };
 
   const openExternally = (a: Attachment) => {
     if (!activeAccount || !attachmentRef) return;
@@ -273,7 +285,14 @@ export default function CardDetailScreen() {
               attachments={attachments}
               loading={detailLoading}
               expectedCount={card.attachmentCount}
+              uploads={uploads}
+              addBlockedReason={
+                !card.remoteId ? t('card.addFileUnsynced') : online ? undefined : t('card.addFileOffline')
+              }
               onOpen={setPreviewing}
+              onAdd={whenEditable((source: FileSource) => void addFiles(source).catch(() => undefined))}
+              onRetryUpload={retryUpload}
+              onDismissUpload={dismissUpload}
             />
             <CommentsSection
               comments={comments}
