@@ -28,9 +28,8 @@ interface SelectProps<T> {
   busy?: boolean;
   accessibilityLabel?: string;
   disabled?: boolean;
-  /** Custom trigger; overrides the built-in row/icon trigger. */
   trigger?: ReactNode;
-  /** Rendered pinned below the option list; receives a close callback. */
+  menuWidth?: number;
   footer?: (close: () => void) => ReactNode;
 }
 
@@ -43,14 +42,14 @@ type Anchor = { x: number; y: number; width: number; height: number };
 
 function Select<T>({
   value, options, onChange, variant = 'row', icon, glass = false, busy, accessibilityLabel, disabled,
-  trigger, footer,
+  trigger, footer, menuWidth,
 }: SelectProps<T>) {
   const { colors } = useTheme();
   const onGlass = glass && LIQUID_GLASS;
   const [open, setOpen] = useState(false);
   const [anchor, setAnchor] = useState<Anchor | null>(null);
   const triggerRef = useRef<View>(null);
-  const { height: screenH } = useWindowDimensions();
+  const { height: screenH, width: screenW } = useWindowDimensions();
 
   const active = options.find((o) => o.value === value) ?? options[0];
 
@@ -70,6 +69,12 @@ function Select<T>({
     dropdownPos = { top: 120, left: 16, right: 16 };
   } else if (variant === 'icon') {
     dropdownPos = { top: a.y + a.height + 8, left: Math.max(8, a.x + a.width - ICON_DROPDOWN_WIDTH), width: ICON_DROPDOWN_WIDTH };
+  } else if (menuWidth) {
+    dropdownPos = {
+      top: a.y + a.height + 8,
+      left: Math.max(8, Math.min(a.x, screenW - menuWidth - 8)),
+      width: menuWidth,
+    };
   } else {
     const openUp = a.y + a.height + MAX_LIST_HEIGHT + 8 > screenH;
     dropdownPos = openUp

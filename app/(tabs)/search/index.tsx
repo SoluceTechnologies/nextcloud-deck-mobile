@@ -1,7 +1,7 @@
-import { useCallback, useMemo, useReducer, useState } from 'react';
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { Keyboard, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter, useTheme } from 'expo-router';
+import { useLocalSearchParams, useRouter, useTheme } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Plus, Settings } from 'lucide-react-native';
 
@@ -14,7 +14,7 @@ import { useSearchSuggestions } from '@/features/search/useSearchSuggestions';
 import { matchesBoard } from '@/features/search/matchCard';
 import { EMPTY_MODEL, isEmptyModel, reduceSearch } from '@/features/search/searchModel';
 import type { Resolve, SearchAction, SearchModel } from '@/features/search/searchModel';
-import { lastOpenWord, toTerm } from '@/features/search/searchSyntax';
+import { lastOpenWord, makeToken, toTerm } from '@/features/search/searchSyntax';
 import { buildHints, buildValueSuggestions, resolveValue } from '@/features/search/suggestions';
 import { useIsOnline } from '@/services/shared/network';
 import { SearchField } from '@/features/search/components/SearchField';
@@ -56,6 +56,21 @@ export default function SearchScreen() {
   const online = useIsOnline();
 
   const boards = useBoards(accountId);
+  const { board: scopedBoardId } = useLocalSearchParams<{ board?: string }>();
+  const scopedTitle = boards.find((b) => b.id === scopedBoardId)?.title;
+  const [focusRequest, setFocusRequest] = useState(0);
+  const handledBoardId = useRef<string | undefined>(undefined);
+
+  useEffect(() => {
+    if (!scopedBoardId) handledBoardId.current = undefined;
+    if (!scopedTitle || handledBoardId.current === scopedBoardId) return;
+    handledBoardId.current = scopedBoardId;
+    const token = makeToken('board', scopedTitle, resolve);
+    send({ type: 'load', model: { ...EMPTY_MODEL, segments: [{ kind: 'token', token }] } });
+    setFocusRequest((count) => count + 1);
+    router.setParams({ board: undefined });
+  }, [scopedBoardId, scopedTitle, resolve, send, router]);
+
   const boardLocalIdByRemote = useMemo(() => new Map(boards.map((b) => [b.remoteId, b.id])), [boards]);
 
   const recent = useRecentSearchStore((s) => (accountId ? s.byAccount[accountId] ?? NO_RECENT : NO_RECENT));
@@ -92,6 +107,7 @@ export default function SearchScreen() {
         <View style={styles.filterSection}>
           <SearchField
             model={model}
+            focusRequest={focusRequest}
             onChangeInput={(text) => send({ type: 'input', text })}
             onBackspaceEmpty={() => send({ type: 'backspaceEmpty' })}
             onSubmit={() => {

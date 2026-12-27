@@ -367,7 +367,25 @@
       "deleteTitle": "Diese Liste löschen?",
       "deleteMessage": "„{{title}}“ und alle zugehörigen Karten werden für alle mit Zugriff gelöscht.",
       "cancel": "Abbrechen"
-    }
+    },
+    "layout": {
+      "title": "Board-Ansicht",
+      "list": "Liste",
+      "board": "Board",
+      "gantt": "Gantt",
+      "listHint": "Alle Listen untereinander",
+      "boardHint": "Eine Spalte pro Liste",
+      "ganttHint": "Karten mit Datum auf einer Zeitachse"
+    },
+    "searchCards": "Dieses Board durchsuchen",
+    "doneOf": "{{done}} von {{total}} erledigt",
+    "overdue": "{{number}} überfällig",
+    "undated": "Ohne Datum · {{number}}",
+    "undatedTitle": "Karten ohne Datum",
+    "noMatch": "Keine passenden Karten",
+    "noMatchHint": "Entfernen Sie einen Filter.",
+    "addCardTo": "Karte zu {{title}} hinzufügen",
+    "actionsFor": "Aktionen für {{title}}"
   },
   "search": {
     "title": "Suche",
@@ -446,5 +464,18 @@
   },
   "offline": {
     "banner": "Offline — Änderungen werden bei der nächsten Verbindung synchronisiert."
+  },
+  "gantt": {
+    "scale": "Zeitskala",
+    "day": "Tage",
+    "week": "Wochen",
+    "month": "Monate",
+    "today": "Heute",
+    "earlier": "Früher",
+    "later": "Später",
+    "empty": "Keine Karten mit Datum",
+    "emptyHint": "Geben Sie einer Karte ein Start- oder Fälligkeitsdatum, um sie hier zu sehen.",
+    "moveEarlier": "Einen Tag vorziehen",
+    "moveLater": "Einen Tag verschieben"
   }
 }

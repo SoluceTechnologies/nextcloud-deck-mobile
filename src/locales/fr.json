@@ -367,7 +367,25 @@
       "deleteTitle": "Supprimer cette liste ?",
       "deleteMessage": "« {{title}} » et toutes ses cartes seront supprimées pour toutes les personnes y ayant accès.",
       "cancel": "Annuler"
-    }
+    },
+    "layout": {
+      "title": "Disposition du tableau",
+      "list": "Liste",
+      "board": "Tableau",
+      "gantt": "Gantt",
+      "listHint": "Toutes les listes, l'une sous l'autre",
+      "boardHint": "Une colonne par liste",
+      "ganttHint": "Les cartes datées sur une frise"
+    },
+    "searchCards": "Rechercher dans ce tableau",
+    "doneOf": "{{done}} sur {{total}} terminées",
+    "overdue": "{{number}} en retard",
+    "undated": "Sans date · {{number}}",
+    "undatedTitle": "Cartes sans date",
+    "noMatch": "Aucune carte ne correspond",
+    "noMatchHint": "Essayez de retirer un filtre.",
+    "addCardTo": "Ajouter une carte à {{title}}",
+    "actionsFor": "Actions pour {{title}}"
   },
   "search": {
     "title": "Rechercher",
@@ -446,5 +464,18 @@
   },
   "offline": {
     "banner": "Hors ligne — vos modifications seront synchronisées à la reconnexion."
+  },
+  "gantt": {
+    "scale": "Échelle de temps",
+    "day": "Jours",
+    "week": "Semaines",
+    "month": "Mois",
+    "today": "Aujourd'hui",
+    "earlier": "Plus tôt",
+    "later": "Plus tard",
+    "empty": "Aucune carte datée",
+    "emptyHint": "Donnez une date de début ou d'échéance à une carte pour la voir ici.",
+    "moveEarlier": "Avancer d'un jour",
+    "moveLater": "Reculer d'un jour"
   }
 }

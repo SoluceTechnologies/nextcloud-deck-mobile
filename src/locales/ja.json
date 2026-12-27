@@ -367,7 +367,25 @@
       "deleteTitle": "このリストを削除しますか？",
       "deleteMessage": "「{{title}}」とその中のすべてのカードが、アクセス権のある全員から削除されます。",
       "cancel": "キャンセル"
-    }
+    },
+    "layout": {
+      "title": "ボードの表示",
+      "list": "リスト",
+      "board": "ボード",
+      "gantt": "ガント",
+      "listHint": "すべてのリストを縦に表示",
+      "boardHint": "リストごとに1列",
+      "ganttHint": "日付のあるカードを時系列で表示"
+    },
+    "searchCards": "このボードを検索",
+    "doneOf": "{{total}}件中{{done}}件完了",
+    "overdue": "期限切れ {{number}}件",
+    "undated": "日付なし · {{number}}",
+    "undatedTitle": "日付のないカード",
+    "noMatch": "一致するカードはありません",
+    "noMatchHint": "フィルターを外してみてください。",
+    "addCardTo": "{{title}}にカードを追加",
+    "actionsFor": "{{title}}の操作"
   },
   "search": {
     "title": "検索",
@@ -446,5 +464,18 @@
   },
   "offline": {
     "banner": "オフライン — 再接続時に変更が同期されます。"
+  },
+  "gantt": {
+    "scale": "時間の単位",
+    "day": "日",
+    "week": "週",
+    "month": "月",
+    "today": "今日",
+    "earlier": "前へ",
+    "later": "次へ",
+    "empty": "日付のあるカードはありません",
+    "emptyHint": "カードに開始日または期限を設定すると、ここに表示されます。",
+    "moveEarlier": "1日前に移動",
+    "moveLater": "1日後に移動"
   }
 }

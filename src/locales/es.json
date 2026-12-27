@@ -367,7 +367,25 @@
       "deleteTitle": "¿Eliminar esta lista?",
       "deleteMessage": "«{{title}}» y todas sus tarjetas se eliminarán para todas las personas con acceso.",
       "cancel": "Cancelar"
-    }
+    },
+    "layout": {
+      "title": "Diseño del tablero",
+      "list": "Lista",
+      "board": "Tablero",
+      "gantt": "Gantt",
+      "listHint": "Todas las listas, una debajo de otra",
+      "boardHint": "Una columna por lista",
+      "ganttHint": "Tarjetas con fecha en una cronología"
+    },
+    "searchCards": "Buscar en este tablero",
+    "doneOf": "{{done}} de {{total}} hechas",
+    "overdue": "{{number}} con retraso",
+    "undated": "Sin fecha · {{number}}",
+    "undatedTitle": "Tarjetas sin fecha",
+    "noMatch": "No hay tarjetas que coincidan",
+    "noMatchHint": "Prueba a quitar un filtro.",
+    "addCardTo": "Añadir una tarjeta a {{title}}",
+    "actionsFor": "Acciones de {{title}}"
   },
   "search": {
     "title": "Buscar",
@@ -446,5 +464,18 @@
   },
   "offline": {
     "banner": "Sin conexión — los cambios se sincronizarán al reconectar."
+  },
+  "gantt": {
+    "scale": "Escala de tiempo",
+    "day": "Días",
+    "week": "Semanas",
+    "month": "Meses",
+    "today": "Hoy",
+    "earlier": "Antes",
+    "later": "Después",
+    "empty": "No hay tarjetas con fecha",
+    "emptyHint": "Pon una fecha de inicio o de vencimiento a una tarjeta para verla aquí.",
+    "moveEarlier": "Adelantar un día",
+    "moveLater": "Retrasar un día"
   }
 }

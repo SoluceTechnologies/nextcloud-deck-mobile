@@ -367,7 +367,25 @@
       "deleteTitle": "Eliminare questa lista?",
       "deleteMessage": "«{{title}}» e tutte le sue schede saranno eliminate per chiunque vi abbia accesso.",
       "cancel": "Annulla"
-    }
+    },
+    "layout": {
+      "title": "Disposizione della bacheca",
+      "list": "Elenco",
+      "board": "Bacheca",
+      "gantt": "Gantt",
+      "listHint": "Tutti gli elenchi, uno sotto l'altro",
+      "boardHint": "Una colonna per elenco",
+      "ganttHint": "Schede con data su una linea temporale"
+    },
+    "searchCards": "Cerca in questa bacheca",
+    "doneOf": "{{done}} di {{total}} completate",
+    "overdue": "{{number}} in ritardo",
+    "undated": "Senza data · {{number}}",
+    "undatedTitle": "Schede senza data",
+    "noMatch": "Nessuna scheda corrispondente",
+    "noMatchHint": "Prova a rimuovere un filtro.",
+    "addCardTo": "Aggiungi una scheda a {{title}}",
+    "actionsFor": "Azioni per {{title}}"
   },
   "search": {
     "title": "Cerca",
@@ -446,5 +464,18 @@
   },
   "offline": {
     "banner": "Offline — le modifiche verranno sincronizzate alla riconnessione."
+  },
+  "gantt": {
+    "scale": "Scala temporale",
+    "day": "Giorni",
+    "week": "Settimane",
+    "month": "Mesi",
+    "today": "Oggi",
+    "earlier": "Prima",
+    "later": "Dopo",
+    "empty": "Nessuna scheda con data",
+    "emptyHint": "Assegna una data di inizio o di scadenza a una scheda per vederla qui.",
+    "moveEarlier": "Anticipa di un giorno",
+    "moveLater": "Posticipa di un giorno"
   }
 }
