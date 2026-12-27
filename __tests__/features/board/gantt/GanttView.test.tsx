@@ -1,5 +1,7 @@
 import { useRef } from 'react';
 import { ScrollView, Text } from 'react-native';
+import { State, type PanGesture } from 'react-native-gesture-handler';
+import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
 import * as Reanimated from 'react-native-reanimated';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
@@ -101,4 +103,21 @@ it('comes back to the same dates once a filter without result is removed', () =>
 it('draws only the dates around the window, even for a card dated decades away', () => {
   renderGantt({ scale: 'day', cards: [{ ...card, duedate: noon + 20_000 * DAY }] });
   expect(screen.getAllByTestId('gantt-tick').length).toBeLessThan(60);
+});
+
+it('resizes when a long press starts on the handle, and moves from anywhere else', () => {
+  const width = 7 * (402 / 42);
+  const { onMoveDates } = renderGantt();
+  const press = (x: number) =>
+    fireGestureHandler<PanGesture>(getByGestureTestId('gantt-move-c1'), [
+      { state: State.BEGAN, x },
+      { state: State.ACTIVE, x, translationX: 0 },
+      { translationX: 2 * (402 / 42) },
+      { state: State.END },
+    ]);
+  press(width - 5);
+  press(10);
+  const [resized, moved] = (onMoveDates as jest.Mock).mock.calls.map(([, dates]) => Object.keys(dates).sort());
+  expect(resized).toEqual(['duedate']);
+  expect(moved).toContain('startdate');
 });

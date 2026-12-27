@@ -21,7 +21,6 @@ import { listShift, targetAt, type DragRegistry } from '../dnd/dragController';
 import { edgeDirection, withUnmeasured } from '../dnd/dropTarget';
 
 const ROW_GAP = 8;
-const RETRY_SCROLL_MS = 80;
 const AUTO_SCROLL_EDGE = 72;
 const AUTO_SCROLL_STEP = 90;
 
@@ -161,16 +160,12 @@ export function BoardList({
     [layouts, publishSoon],
   );
 
-  const scrolledToInitial = useRef(false);
-  useEffect(() => {
-    if (scrolledToInitial.current || !initialStackId || rows.length === 0) return undefined;
-    const index = rows.findIndex((row) => row.kind === 'header' && row.stack.id === initialStackId);
-    const id = requestAnimationFrame(() => {
-      scrolledToInitial.current = true;
-      if (index > 0) listRef.current?.scrollToIndex({ index, animated: false });
-    });
-    return () => cancelAnimationFrame(id);
-  }, [initialStackId, rows, listRef]);
+  const startStackId = useRef(initialStackId);
+  const holdStartList = useCallback(() => {
+    if (!startStackId.current) return;
+    const index = rowsRef.current.findIndex((row) => row.kind === 'header' && row.stack.id === startStackId.current);
+    if (index > 0) listRef.current?.scrollToIndex({ index, animated: false });
+  }, [listRef]);
 
   const onScroll = useAnimatedScrollHandler((event) => {
     const scrollY = event.contentOffset.y;
@@ -285,10 +280,14 @@ export function BoardList({
         onScroll={onScroll}
         scrollEventThrottle={16}
         initialNumToRender={14}
-        onScrollToIndexFailed={({ index, averageItemLength }) => {
-          listRef.current?.scrollToOffset({ offset: index * averageItemLength, animated: false });
-          setTimeout(() => listRef.current?.scrollToIndex({ index, animated: false }), RETRY_SCROLL_MS);
+        testID="board-list"
+        onContentSizeChange={holdStartList}
+        onTouchStart={() => {
+          startStackId.current = undefined;
         }}
+        onScrollToIndexFailed={({ index, averageItemLength }) =>
+          listRef.current?.scrollToOffset({ offset: index * averageItemLength, animated: false })
+        }
         windowSize={9}
         contentContainerStyle={[styles.content, { paddingBottom: bottomInset + 24 }]}
         ListEmptyComponent={empty}

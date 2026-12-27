@@ -1,4 +1,4 @@
-import { Text } from 'react-native';
+import { FlatList, Text } from 'react-native';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import { DragProvider } from '@/features/board/dnd/DragContext';
@@ -84,4 +84,17 @@ it('offers no change on a read-only board', () => {
   expect(screen.queryByTestId('card-toggle-Alpha')).toBeNull();
   expect(screen.queryByLabelText('board.addCardTo:Doing')).toBeNull();
   expect(screen.queryByText('board.addList')).toBeNull();
+});
+
+it('stays on the start list while cards grow above it, until the user touches the list', () => {
+  const scrollToIndex = jest.spyOn(FlatList.prototype, 'scrollToIndex').mockImplementation(() => undefined);
+  renderList({ initialStackId: 's2' });
+  const list = screen.getByTestId('board-list');
+  fireEvent(list, 'contentSizeChange', 400, 900);
+  fireEvent(list, 'contentSizeChange', 400, 1200);
+  expect(scrollToIndex.mock.calls.map(([args]) => args.index)).toEqual([3, 3]);
+  fireEvent(list, 'touchStart');
+  fireEvent(list, 'contentSizeChange', 400, 1300);
+  expect(scrollToIndex).toHaveBeenCalledTimes(2);
+  scrollToIndex.mockRestore();
 });

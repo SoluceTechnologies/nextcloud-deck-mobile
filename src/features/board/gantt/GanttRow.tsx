@@ -20,6 +20,7 @@ export const ROW_HEIGHT = 52;
 const BAR_HEIGHT = 28;
 const MIN_BAR_WIDTH = 20;
 const MIN_WIDTH_FOR_HANDLE = 44;
+const HANDLE_WIDTH = 24;
 const EDGE = 12;
 const LONG_PRESS_MS = 250;
 
@@ -58,6 +59,7 @@ function GanttRowImpl({
   const moveX = useSharedValue(0);
   const growX = useSharedValue(0);
   const lifted = useSharedValue(false);
+  const resizing = useSharedValue(false);
   const labelWidth = useSharedValue(120);
   const [preview, setPreview] = useState<string | null>(null);
 
@@ -81,28 +83,42 @@ function GanttRowImpl({
 
   const cancel = () => setPreview(null);
 
+  const stretch = (translationX: number) => {
+    'worklet';
+    const next = Math.max((1 - days) * pxPerDay, Math.round(translationX / pxPerDay) * pxPerDay);
+    if (next === growX.value) return;
+    growX.value = next;
+    runOnJS(describe)(0, Math.round(next / pxPerDay));
+  };
+
   const move = Gesture.Pan()
     .withTestId(`gantt-move-${card.id}`)
     .enabled(editable)
     .activateAfterLongPress(LONG_PRESS_MS)
-    .onStart(() => {
+    .onStart((event) => {
       lifted.value = true;
+      resizing.value = resizable && event.x > width - HANDLE_WIDTH;
       runOnJS(describe)(0, 0);
     })
     .onUpdate((event) => {
+      if (resizing.value) {
+        stretch(event.translationX);
+        return;
+      }
       const next = Math.round(event.translationX / pxPerDay) * pxPerDay;
       if (next === moveX.value) return;
       moveX.value = next;
       runOnJS(describe)(Math.round(next / pxPerDay), 0);
     })
     .onEnd(() => {
-      runOnJS(commit)(Math.round(moveX.value / pxPerDay), 0);
+      runOnJS(commit)(Math.round(moveX.value / pxPerDay), Math.round(growX.value / pxPerDay));
     })
     .onFinalize((_event, success) => {
       if (!lifted.value) return;
       lifted.value = false;
       if (!success) {
         moveX.value = 0;
+        growX.value = 0;
         runOnJS(cancel)();
       }
     });
@@ -113,17 +129,12 @@ function GanttRowImpl({
     .activeOffsetX([-3, 3])
     .failOffsetY([-14, 14])
     .hitSlop({ left: 8, right: 12, top: 8, bottom: 8 })
-    .blocksExternalGesture(scrollRef, move)
+    .blocksExternalGesture(scrollRef)
     .onStart(() => {
       lifted.value = true;
       runOnJS(describe)(0, 0);
     })
-    .onUpdate((event) => {
-      const next = Math.max((1 - days) * pxPerDay, Math.round(event.translationX / pxPerDay) * pxPerDay);
-      if (next === growX.value) return;
-      growX.value = next;
-      runOnJS(describe)(0, Math.round(next / pxPerDay));
-    })
+    .onUpdate((event) => stretch(event.translationX))
     .onEnd(() => {
       runOnJS(commit)(0, Math.round(growX.value / pxPerDay));
     })
@@ -248,7 +259,7 @@ const styles = StyleSheet.create({
   done: { opacity: 0.55 },
   dot: { width: 9, height: 9, borderRadius: 3 },
   handle: {
-    position: 'absolute', right: 0, top: 0, bottom: 0, width: 24,
+    position: 'absolute', right: 0, top: 0, bottom: 0, width: HANDLE_WIDTH,
     flexDirection: 'row', gap: 3, alignItems: 'center', justifyContent: 'center',
   },
   grip: { width: 1.5, height: 10, borderRadius: 1, opacity: 0.55 },
