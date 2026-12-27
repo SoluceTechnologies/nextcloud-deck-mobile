@@ -27,7 +27,6 @@
     "brand": "Deck",
     "title": "Mit Nextcloud verbinden",
     "scanQr": "QR-Code scannen",
-    "orManual": "oder manuell eingeben",
     "serverUrl": "Server-URL",
     "username": "Benutzername",
     "appPassword": "App-Passwort",
@@ -47,13 +46,16 @@
       "invalidCreds": "Ungültige Anmeldedaten. Überprüfen Sie Ihr App-Passwort.",
       "serverNotFound": "Unter dieser Adresse wurde kein Nextcloud-Server gefunden. Überprüfen Sie die URL, zum Beispiel https://cloud.beispiel.com",
       "connect": "Verbindung fehlgeschlagen: {{msg}}",
-      "qrOneTimeExpired": "Dieser Einmal-Anmeldecode wurde bereits verwendet oder ist abgelaufen. Erstelle in Nextcloud einen neuen QR-Code und scanne ihn erneut."
+      "qrOneTimeExpired": "Dieser Einmal-Anmeldecode wurde bereits verwendet oder ist abgelaufen. Erstelle in Nextcloud einen neuen QR-Code und scanne ihn erneut.",
+      "alreadyConnected": "Dieses Konto ist bereits hinzugefügt. Wenn es nicht mehr synchronisiert, verbinde es unter {{location}} neu."
     },
     "qrCameraDenied": "Kamerazugriff wurde verweigert. Aktivieren Sie ihn in den Geräteeinstellungen, um den QR-Code zu scannen.",
     "qrOpenSettings": "Einstellungen öffnen",
     "qrInvalidCode": "Kein gültiger Nextcloud-Login-QR-Code. Bitte erneut scannen.",
     "qrTryAgain": "Erneut versuchen",
-    "qrHint": "Öffnen Sie Ihr Nextcloud-Dashboard → tippen Sie auf Ihren Avatar → „Per QR-Code anmelden“"
+    "qrHint": "Öffnen Sie Ihr Nextcloud-Dashboard → tippen Sie auf Ihren Avatar → „Per QR-Code anmelden“",
+    "loginBrowser": "Anmelden",
+    "useAppPassword": "App-Passwort verwenden"
   },
   "settings": {
     "title": "Einstellungen",
@@ -105,7 +107,8 @@
       },
       "connectionLost": "Die Verbindung zu diesem Server ist abgelaufen. Verbinden Sie sich neu, um weiter zu synchronisieren.",
       "use": "Verwenden",
-      "editOnNextcloud": "In Nextcloud bearbeiten"
+      "editOnNextcloud": "In Nextcloud bearbeiten",
+      "loginBrowser": "Erneut anmelden"
     },
     "accountActive": "Aktiv"
   },

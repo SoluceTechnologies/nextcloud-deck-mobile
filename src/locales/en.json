@@ -27,7 +27,6 @@
     "brand": "Deck",
     "title": "Connect to Nextcloud",
     "scanQr": "Scan QR Code",
-    "orManual": "or enter manually",
     "serverUrl": "Server URL",
     "username": "Username",
     "appPassword": "App Password",
@@ -47,13 +46,16 @@
       "invalidCreds": "Invalid credentials. Check your app password.",
       "serverNotFound": "No Nextcloud server found at this address. Check the URL, for example https://cloud.example.com",
       "connect": "Could not connect: {{msg}}",
-      "qrOneTimeExpired": "This one-time login code was already used or has expired. Generate a new QR code in Nextcloud and scan it again."
+      "qrOneTimeExpired": "This one-time login code was already used or has expired. Generate a new QR code in Nextcloud and scan it again.",
+      "alreadyConnected": "This account is already added. If it stopped syncing, reconnect it in {{location}}."
     },
     "qrCameraDenied": "Camera access is denied. Enable it in your device settings to scan the QR code.",
     "qrOpenSettings": "Open Settings",
     "qrInvalidCode": "Not a valid Nextcloud login QR code. Try scanning again.",
     "qrTryAgain": "Try Again",
-    "qrHint": "Open your Nextcloud dashboard → tap your avatar → \"Log in via QR code\""
+    "qrHint": "Open your Nextcloud dashboard → tap your avatar → \"Log in via QR code\"",
+    "loginBrowser": "Log in",
+    "useAppPassword": "Use an app password"
   },
   "settings": {
     "title": "Settings",
@@ -105,7 +107,8 @@
       },
       "connectionLost": "The connection to this server has expired. Reconnect to keep syncing.",
       "use": "Use",
-      "editOnNextcloud": "Edit on Nextcloud"
+      "editOnNextcloud": "Edit on Nextcloud",
+      "loginBrowser": "Log in again"
     },
     "accountActive": "Active"
   },
