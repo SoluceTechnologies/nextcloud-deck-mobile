@@ -61,6 +61,10 @@ describe('protectedFieldsOf', () => {
     ).toEqual(['archived']);
   });
 
+  it.each(['addDependency', 'removeDependency'] as const)('protects the dependencies for %s', (kind) => {
+    expect(protectedFieldsOf({ kind, cardId: 'c1', dependentCardRemoteId: '9' })).toEqual(['dependentCards']);
+  });
+
   it('protects nothing for a label assignment', () => {
     expect(
       protectedFieldsOf({ kind: 'assignLabel', cardId: 'c1', labelId: 'l1' }),

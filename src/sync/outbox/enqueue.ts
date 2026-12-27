@@ -18,6 +18,9 @@ export function protectedFieldsOf(intent: Intent): CardFieldName[] {
       return ['stackId', 'order'];
     case 'setCardArchived':
       return ['archived'];
+    case 'addDependency':
+    case 'removeDependency':
+      return ['dependentCards'];
     default:
       return [];
   }

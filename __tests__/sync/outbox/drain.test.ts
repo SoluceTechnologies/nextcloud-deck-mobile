@@ -141,35 +141,120 @@ describe('drainOutbox', () => {
     expect(row.destroyed).toBe(true);
   });
 
-  it('stops at a deferred intent, leaves it queued, and counts the deferral', async () => {
+  it('backs off a deferred intent and goes on with the other entities', async () => {
     const first = entryRow('1', { kind: 'createCard', cardId: 'c1' });
     const second = entryRow('2', { kind: 'setCardArchived', cardId: 'c2', archived: true });
-    mockExecute.mockRejectedValueOnce(new DeferredIntentError('card'));
+    mockExecute.mockRejectedValueOnce(new DeferredIntentError('card')).mockResolvedValue(undefined);
 
     await drainOutbox({ db: makeDb([first, second]), account, now: () => 5000 });
 
-    // The pass ends here, so a deferred intent is never reordered past the
-    // create it waits on — but the deferral is recorded and backed off, so the
-    // rows behind it are reachable on the next pass instead of never.
-    expect(mockExecute).toHaveBeenCalledTimes(1);
-    expect(first.destroyed).toBe(false);
+    expect(mockExecute).toHaveBeenCalledTimes(2);
     expect(first.state).toBe('queued');
     expect(first.attempts).toBe(1);
     expect(first.nextAttemptAt).toBe(6000);
+    expect(second.destroyed).toBe(true);
   });
 
-  // A prerequisite create that fails permanently is never retried, so its
-  // dependents defer forever. Uncounted, they stay queued, never reach
-  // MAX_ATTEMPTS, and so never surface in SyncStatus — the only screen that can
-  // retry or discard them. The queue wedges with no affordance to unstick it.
-  it('fails a row that has exhausted its attempts on deferrals alone', async () => {
-    const row = entryRow('1', archive, { attempts: MAX_ATTEMPTS - 1 });
+  it('never fails a row that is only waiting for its parent', async () => {
+    const row = entryRow('1', archive, { attempts: MAX_ATTEMPTS + 5 });
     mockExecute.mockRejectedValue(new DeferredIntentError('stack'));
+
+    await drainOutbox({ db: makeDb([row]), account, now: () => 0 });
+
+    expect(row.state).toBe('queued');
+    expect(row.nextAttemptAt).toBe(300_000);
+  });
+
+  it('sends a waiting row right after the create it depends on, without waiting for its backoff', async () => {
+    const create = entryRow('1', { kind: 'createStack', stackId: 's1' }, { entityId: 's1' });
+    const child = entryRow('2', { kind: 'createCard', cardId: 'c1' }, {
+      nextAttemptAt: 90_000,
+      lastError: String(new DeferredIntentError('stack')),
+    });
+    mockExecute.mockResolvedValue(undefined);
+
+    await drainOutbox({ db: makeDb([create, child]), account, now: () => 5000 });
+
+    expect(child.destroyed).toBe(true);
+  });
+
+  it('goes on with other cards after a server error on one of them', async () => {
+    const first = entryRow('1', archive);
+    const second = entryRow('2', { kind: 'setCardArchived', cardId: 'c2', archived: true });
+    mockExecute.mockRejectedValueOnce(new HttpError(500, 'archiveCard')).mockResolvedValue(undefined);
+
+    await drainOutbox({ db: makeDb([first, second]), account, now: () => 5000 });
+
+    expect(first.state).toBe('queued');
+    expect(second.destroyed).toBe(true);
+  });
+
+  it('holds the later changes of a card that is backing off', async () => {
+    const first = entryRow('1', archive, { attempts: 1, nextAttemptAt: 9000 });
+    const second = entryRow('2', { kind: 'assignLabel', cardId: 'c1', labelId: 'l1' });
+
+    await drainOutbox({ db: makeDb([first, second]), account, now: () => 5000 });
+
+    expect(mockExecute).not.toHaveBeenCalled();
+    expect(second.destroyed).toBe(false);
+  });
+
+  it.each([401, 429, 503])('stops the pass on HTTP %s, which concerns the whole account', async (status) => {
+    const first = entryRow('1', archive);
+    const second = entryRow('2', { kind: 'setCardArchived', cardId: 'c2', archived: true });
+    mockExecute.mockRejectedValue(new HttpError(status, 'archiveCard'));
+
+    await drainOutbox({ db: makeDb([first, second]), account });
+
+    expect(mockExecute).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves a failed entry alone when nothing newer touches the same card', async () => {
+    const row = entryRow('1', archive, { state: 'failed' });
 
     await drainOutbox({ db: makeDb([row]), account });
 
-    expect(row.state).toBe('failed');
-    expect(row.lastError).toContain('Deferred');
+    expect(mockExecute).not.toHaveBeenCalled();
+    expect(row.destroyed).toBe(false);
+  });
+
+  it('carries a failed edit into the next edit of the same card and drops the failed entry', async () => {
+    const failed = entryRow('1', { kind: 'patchCard', cardId: 'c1', fields: ['doneAt'], base: { doneAt: null } }, { state: 'failed' });
+    const next = entryRow('2', { kind: 'patchCard', cardId: 'c1', fields: ['title'], base: { title: 'a' } });
+    mockExecute.mockResolvedValue(undefined);
+
+    await drainOutbox({ db: makeDb([failed, next]), account });
+
+    expect(mockExecute).toHaveBeenCalledTimes(1);
+    expect(mockExecute.mock.calls[0][1]).toMatchObject({ fields: ['doneAt', 'title'], base: { doneAt: null, title: 'a' } });
+    expect(failed.destroyed).toBe(true);
+    expect(next.destroyed).toBe(true);
+  });
+
+  it('forgets a failed dependency once it is added again', async () => {
+    const add: Intent = { kind: 'addDependency', cardId: 'c1', dependentCardRemoteId: '9' };
+    const failed = entryRow('1', add, { state: 'failed' });
+    const again = entryRow('2', add);
+    mockExecute.mockResolvedValue(undefined);
+
+    await drainOutbox({ db: makeDb([failed, again]), account });
+
+    expect(failed.destroyed).toBe(true);
+    expect(again.destroyed).toBe(true);
+  });
+
+  it('sends one create and one edit after three edits made offline', async () => {
+    const rows = [
+      entryRow('1', { kind: 'createCard', cardId: 'c1' }),
+      entryRow('2', { kind: 'patchCard', cardId: 'c1', fields: ['title'], base: {} }),
+      entryRow('3', { kind: 'patchCard', cardId: 'c1', fields: ['duedate'], base: {} }),
+      entryRow('4', { kind: 'patchCard', cardId: 'c1', fields: ['title'], base: {} }),
+    ];
+    mockExecute.mockResolvedValue(undefined);
+
+    await drainOutbox({ db: makeDb(rows), account });
+
+    expect(mockExecute.mock.calls.map((c) => c[1].kind)).toEqual(['createCard', 'patchCard']);
   });
 
   it('marks a permanent HTTP failure as failed instead of retrying forever', async () => {

@@ -69,6 +69,24 @@ function cardRow(over: Record<string, unknown> = {}) {
 beforeEach(() => jest.clearAllMocks());
 
 describe('executeIntent', () => {
+  it('stores the owner returned by createCard, so an edit made before the next sync is valid', async () => {
+    const card = cardRow({ remoteId: '', owner: '', pending: true });
+    const db = makeDb({ 'c-local': card, 's-local': stackRow, 'b-local': boardRow });
+    (cardsApi.createCard as jest.Mock).mockResolvedValue({ remoteId: '99', lastModified: 7000, owner: 'john' });
+
+    await executeIntent({ db, account }, { kind: 'createCard', cardId: 'c-local' });
+
+    expect(card.owner).toBe('john');
+  });
+
+  it('falls back to the account user when the local owner is empty', async () => {
+    const db = makeDb({ 'c-local': cardRow({ owner: '' }), 's-local': stackRow, 'b-local': boardRow });
+
+    await executeIntent({ db, account }, { kind: 'patchCard', cardId: 'c-local', fields: ['title'], base: {} });
+
+    expect((cardsApi.updateCard as jest.Mock).mock.calls[0][2].owner).toBe('john');
+  });
+
   it('creates a card and writes the server id back onto the local row', async () => {
     const card = cardRow({ remoteId: '', pending: true });
     const db = makeDb({ 'c-local': card, 's-local': stackRow, 'b-local': boardRow });
@@ -110,7 +128,6 @@ describe('executeIntent', () => {
         startdate: null,
         doneAt: null,
         color: '#ff0000',
-        archived: false,
       },
     );
   });
@@ -139,23 +156,21 @@ describe('executeIntent', () => {
       startdate: null,
       doneAt: null,
       color: '#ff0000',
-      archived: false,
     });
   });
 
-  it('restores a server value of null or false instead of reading it as absent', async () => {
-    const card = cardRow({ duedate: 5000, archived: true });
+  it('restores a server value of null instead of reading it as absent', async () => {
+    const card = cardRow({ duedate: 5000 });
     const db = makeDb({ 'c-local': card, 's-local': stackRow, 'b-local': boardRow });
 
     await executeIntent(
       { db, account },
       { kind: 'patchCard', cardId: 'c-local', fields: ['title'], base: {} },
-      { duedate: null, archived: false },
+      { duedate: null },
     );
 
     expect((cardsApi.updateCard as jest.Mock).mock.calls[0][2]).toMatchObject({
       duedate: null,
-      archived: false,
     });
   });
 

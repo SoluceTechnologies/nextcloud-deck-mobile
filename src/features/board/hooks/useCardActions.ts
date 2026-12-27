@@ -357,10 +357,6 @@ export function useCardActions(accountId: string | null): CardActions {
       });
     };
 
-    // dependentCardsJson is a plain string column, not a CardFieldName — it is
-    // never in protectedFieldsOf's switch, so this optimistic write is
-    // unprotected by design: a delta pass landing before the outbox drains
-    // this intent may briefly revert it. Accepted (R38).
     const addDependency: CardActions['addDependency'] = async (card, dependentCardRemoteId) => {
       if (!accountId) return;
 

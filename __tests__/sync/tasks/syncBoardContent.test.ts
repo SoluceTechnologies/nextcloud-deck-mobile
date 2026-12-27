@@ -301,6 +301,30 @@ describe('syncBoardContent', () => {
     expect(ops.some((o: any) => o._op === 'delete' && o._tag === 'cards')).toBe(false);
   });
 
+  it('keeps the local value of an edit the server refused', async () => {
+    mockFetchStacks.mockResolvedValue([stack([card({ doneAt: null, title: 'Server title' })])]);
+    const { db, batch } = makeDb({
+      boards: [boardRow],
+      stacks: [makeRow('stacks', { boardId: 'b-local', remoteId: '5', title: 'Doing', order: 0, lastModified: 4000 })],
+      cards: [makeRow('cards', { id: 'cards-1', boardId: 'b-local', remoteId: '42', title: 'Old', doneAt: 1000, lastModified: 0 })],
+      outbox: [
+        makeRow('outbox', {
+          entityType: 'card',
+          entityId: 'cards-1',
+          state: 'failed',
+          serverValuesJson: '{}',
+          payloadJson: JSON.stringify({ kind: 'patchCard', cardId: 'cards-1', fields: ['doneAt'], base: { doneAt: null } }),
+        }),
+      ],
+    });
+
+    await syncBoardContent({ db, account, boardRemoteId: '7', full: true });
+
+    const updated = (batch as any).mock.calls[0][0].find((o: any) => o._op === 'update' && o._tag === 'cards');
+    expect(updated.title).toBe('Server title');
+    expect(updated).not.toHaveProperty('doneAt');
+  });
+
   // `useCardActions.move` re-homes the local row to the target board right
   // away, while the `moveCard` intent is still queued. This board's own
   // cards query (scoped by board_id) therefore no longer sees the row at

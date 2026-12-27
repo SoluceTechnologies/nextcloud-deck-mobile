@@ -3,13 +3,14 @@ import { Q, type Database } from '@nozbe/watermelondb';
 import type OutboxEntry from '@/database/models/OutboxEntry';
 import { safeWrite } from '@/database/utils/safeTransaction';
 import { HttpError } from '@/services/shared/errors';
+import { CleartextNotConsentedError, UntrustedCertError } from '@/services/shared/trustedFetch';
 import { bumpWriteEpoch } from '@/sync/localWrites';
 import type { Account } from '@/types';
 
 import { coalesceIntents, type CoalesceEntry } from './coalesce';
 import { resolveConflict } from './conflict';
 import { OUTBOX_FAILED, OUTBOX_QUEUED } from './enqueue';
-import { executeIntent } from './handlers';
+import { DeferredIntentError, executeIntent } from './handlers';
 import type { Intent } from './types';
 
 export const MAX_ATTEMPTS = 10;
@@ -19,6 +20,25 @@ const MAX_BACKOFF_MS = 300_000;
 
 export function backoffMs(attempts: number): number {
   return Math.min(BASE_BACKOFF_MS * 2 ** attempts, MAX_BACKOFF_MS);
+}
+
+const ACCOUNT_WIDE_STATUSES = [401, 429, 503];
+const CREATE_KINDS: ReadonlySet<Intent['kind']> = new Set([
+  'createCard',
+  'createStack',
+  'createBoard',
+  'createLabel',
+  'createComment',
+]);
+
+function concernsWholeAccount(error: unknown): boolean {
+  if (error instanceof HttpError) return ACCOUNT_WIDE_STATUSES.includes(error.status);
+  if (error instanceof UntrustedCertError || error instanceof CleartextNotConsentedError) return true;
+  return error instanceof Error && error.message === 'Network request failed';
+}
+
+function waitsForParent(row: OutboxEntry): boolean {
+  return row.lastError?.startsWith('DeferredIntentError') === true;
 }
 
 function isPermanent(error: unknown): boolean {
@@ -70,9 +90,9 @@ async function drainOnce({ db, account, now, onConflict }: DrainParams): Promise
   const collection = db.get<OutboxEntry>('outbox');
 
   const rows = await collection
-    .query(Q.where('account_id', account.id), Q.where('state', OUTBOX_QUEUED))
+    .query(Q.where('account_id', account.id), Q.where('state', Q.oneOf([OUTBOX_QUEUED, OUTBOX_FAILED])))
     .fetch();
-  if (rows.length === 0) return false;
+  if (!rows.some((row) => row.state === OUTBOX_QUEUED)) return false;
 
   const ordered = [...rows].sort((a, b) => a.createdAt - b.createdAt);
   const byId = new Map(ordered.map((row) => [row.id, row]));
@@ -101,10 +121,17 @@ async function drainOnce({ db, account, now, onConflict }: DrainParams): Promise
     for (const entry of send) sendable.set(entry.id, entry.intent);
   }
 
+  const blocked = new Set<string>();
+  let createdSomething = false;
+  let backedOff = false;
+
   for (const row of ordered) {
     const intent = sendable.get(row.id);
-    if (!intent) continue;
-    if (row.nextAttemptAt > clock()) continue;
+    if (!intent || row.state !== OUTBOX_QUEUED || blocked.has(row.entityId)) continue;
+    if (row.nextAttemptAt > clock() && !(createdSomething && waitsForParent(row))) {
+      blocked.add(row.entityId);
+      continue;
+    }
 
     let serverValues: Record<string, unknown> = {};
     try {
@@ -131,9 +158,11 @@ async function drainOnce({ db, account, now, onConflict }: DrainParams): Promise
       );
       await safeWrite(db, () => row.destroyPermanently(), 10000, 'outbox:sent');
       bumpWriteEpoch();
+      if (CREATE_KINDS.has(intent.kind)) createdSomething = true;
     } catch (error) {
       const attempts = row.attempts + 1;
-      const permanent = isPermanent(error) || attempts >= MAX_ATTEMPTS;
+      const deferred = error instanceof DeferredIntentError;
+      const permanent = !deferred && (isPermanent(error) || attempts >= MAX_ATTEMPTS);
       const nextAttemptAt = permanent ? 0 : clock() + backoffMs(row.attempts);
 
       await safeWrite(
@@ -148,8 +177,11 @@ async function drainOnce({ db, account, now, onConflict }: DrainParams): Promise
         10000,
         'outbox:failure',
       );
-      if (!permanent) return true;
+      if (permanent) continue;
+      backedOff = true;
+      if (concernsWholeAccount(error)) break;
+      blocked.add(row.entityId);
     }
   }
-  return false;
+  return backedOff;
 }

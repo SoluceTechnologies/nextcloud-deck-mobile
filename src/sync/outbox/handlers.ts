@@ -71,18 +71,21 @@ export async function cardRefOf(
   };
 }
 
-function writeStateOf(card: Card, serverOverrides: Record<string, unknown>): CardWriteState {
+function writeStateOf(
+  card: Card,
+  serverOverrides: Record<string, unknown>,
+  fallbackOwner: string,
+): CardWriteState {
   const state: Record<string, unknown> = {
     title: card.title,
     description: card.description,
     type: card.type,
-    owner: card.owner,
+    owner: card.owner || fallbackOwner,
     order: card.order,
     duedate: card.duedate ?? null,
     startdate: card.startdate ?? null,
     doneAt: card.doneAt ?? null,
     color: card.color ?? null,
-    archived: card.archived,
   };
 
   for (const field of Object.keys(state)) {
@@ -129,7 +132,6 @@ async function completeClone(
         owner: created.owner,
         order: created.order,
         doneAt: created.doneAt,
-        archived: false,
         ...missing,
       },
     );
@@ -173,6 +175,7 @@ export async function executeIntent(
         () =>
           card.update((r: Card) => {
             r.remoteId = created.remoteId;
+            r.owner = created.owner;
             r.lastModified = created.lastModified;
             r.pending = false;
           }),
@@ -184,7 +187,7 @@ export async function executeIntent(
 
     case 'patchCard': {
       const { ref, card } = await cardRefOf(ctx, intent.cardId);
-      await updateCard(account, ref, writeStateOf(card, serverOverrides));
+      await updateCard(account, ref, writeStateOf(card, serverOverrides, account.davUserId || account.username));
       return;
     }
 
