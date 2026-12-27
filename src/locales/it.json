@@ -110,7 +110,17 @@
       "editOnNextcloud": "Modifica su Nextcloud",
       "loginBrowser": "Accedi di nuovo"
     },
-    "accountActive": "Attivo"
+    "accountActive": "Attivo",
+    "start": {
+      "title": "Schermata iniziale",
+      "description": "Cosa mostra Deck all'apertura, per questo account.",
+      "today": "Oggi",
+      "todayHint": "Le tue schede in scadenza",
+      "last": "Ultima bacheca",
+      "lastHint": "L'ultima bacheca aperta",
+      "board": "Una bacheca a scelta",
+      "boardHint": "Scegli una bacheca e un elenco"
+    }
   },
   "certTrust": {
     "title": "Certificato non attendibile",

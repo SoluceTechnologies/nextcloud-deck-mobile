@@ -110,7 +110,17 @@
       "editOnNextcloud": "Nextcloud で編集",
       "loginBrowser": "もう一度ログイン"
     },
-    "accountActive": "使用中"
+    "accountActive": "使用中",
+    "start": {
+      "title": "開始画面",
+      "description": "このアカウントでDeckを開いたときに表示する画面です。",
+      "today": "今日",
+      "todayHint": "期限が近いカード",
+      "last": "最後に開いたボード",
+      "lastHint": "直前に開いていたボード",
+      "board": "選んだボード",
+      "boardHint": "ボードとリストを選択"
+    }
   },
   "certTrust": {
     "title": "信頼されていない証明書",

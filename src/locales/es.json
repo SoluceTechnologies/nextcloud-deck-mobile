@@ -110,7 +110,17 @@
       "editOnNextcloud": "Editar en Nextcloud",
       "loginBrowser": "Volver a iniciar sesión"
     },
-    "accountActive": "Activo"
+    "accountActive": "Activo",
+    "start": {
+      "title": "Pantalla de inicio",
+      "description": "Lo que Deck muestra al abrirse, para esta cuenta.",
+      "today": "Hoy",
+      "todayHint": "Tus tarjetas con vencimiento próximo",
+      "last": "Último tablero",
+      "lastHint": "El último tablero que abriste",
+      "board": "Un tablero a tu elección",
+      "boardHint": "Elige un tablero y una lista"
+    }
   },
   "certTrust": {
     "title": "Certificado no confiable",

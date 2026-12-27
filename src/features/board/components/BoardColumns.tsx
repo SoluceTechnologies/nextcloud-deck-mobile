@@ -35,6 +35,7 @@ export type BoardColumnsProps = {
   stackSourceOf: (stackId: string) => StackDragSource | null;
   loading: boolean;
   onAddList?: () => void;
+  initialStackId?: string;
 };
 
 export function BoardColumns({
@@ -48,6 +49,7 @@ export function BoardColumns({
   stackSourceOf,
   loading,
   onAddList,
+  initialStackId,
 }: BoardColumnsProps) {
   const { t } = useTranslation();
   const { frame, x, y, startX, target, zoom, stackOrder, scrollColumnBy } = useDrag();
@@ -110,6 +112,18 @@ export function BoardColumns({
   const zoomStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: startX.value * (1 - zoom.value) }, { scale: zoom.value }],
   }));
+
+  const scrolledToInitial = useRef(false);
+  useEffect(() => {
+    if (scrolledToInitial.current || !initialStackId || stacks.length === 0) return undefined;
+    scrolledToInitial.current = true;
+    const index = stacks.findIndex((s) => s.id === initialStackId);
+    if (index <= 0) return undefined;
+    const id = requestAnimationFrame(() =>
+      listRef.current?.scrollToOffset({ offset: index * (columnWidth + COLUMN_GAP), animated: false }),
+    );
+    return () => cancelAnimationFrame(id);
+  }, [initialStackId, stacks, columnWidth, listRef]);
 
   const onScroll = useAnimatedScrollHandler((e) => {
     frame.modify((f) => {

@@ -110,7 +110,17 @@
       "editOnNextcloud": "In Nextcloud bearbeiten",
       "loginBrowser": "Erneut anmelden"
     },
-    "accountActive": "Aktiv"
+    "accountActive": "Aktiv",
+    "start": {
+      "title": "Startbildschirm",
+      "description": "Was Deck beim Öffnen für dieses Konto anzeigt.",
+      "today": "Heute",
+      "todayHint": "Ihre bald fälligen Karten",
+      "last": "Letztes Board",
+      "lastHint": "Das zuletzt geöffnete Board",
+      "board": "Ein Board Ihrer Wahl",
+      "boardHint": "Wählen Sie ein Board und eine Liste"
+    }
   },
   "certTrust": {
     "title": "Nicht vertrauenswürdiges Zertifikat",

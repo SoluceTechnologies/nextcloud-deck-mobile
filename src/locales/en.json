@@ -110,7 +110,17 @@
       "editOnNextcloud": "Edit on Nextcloud",
       "loginBrowser": "Log in again"
     },
-    "accountActive": "Active"
+    "accountActive": "Active",
+    "start": {
+      "title": "Start screen",
+      "description": "What Deck shows when you open it, for this account.",
+      "today": "Today",
+      "todayHint": "Your cards due soon",
+      "last": "Last board",
+      "lastHint": "The board you opened last",
+      "board": "A board of your choice",
+      "boardHint": "Choose a board and a list"
+    }
   },
   "certTrust": {
     "title": "Untrusted certificate",

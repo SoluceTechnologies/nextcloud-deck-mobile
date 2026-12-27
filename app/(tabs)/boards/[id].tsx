@@ -45,7 +45,7 @@ import { EmptyState, ScreenHeader, Spinner, ViewContainer } from '@/ui/component
 type FormTarget = { kind: 'list' } | { kind: 'card'; stackId: string } | { kind: 'rename'; stack: Stack };
 
 export default function BoardScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, stack: initialStackId } = useLocalSearchParams<{ id: string; stack?: string }>();
   const router = useRouter();
   const { t } = useTranslation();
   const { width: windowWidth } = useWindowDimensions();
@@ -82,6 +82,7 @@ export default function BoardScreen() {
   useEffect(() => {
     if (accountId && board?.id) {
       void recordRecentBoard(db, accountId, board.id).catch(() => undefined);
+      useSettingsStore.getState().setLastBoard(accountId, board.id);
     }
     if (!accountId || !boardRemoteId) return;
     requestBoardSnapshot(accountId, boardRemoteId);
@@ -302,6 +303,7 @@ export default function BoardScreen() {
               onAddCard={board.canEdit ? handleAddCard : undefined}
               onOpenMenu={board.canEdit ? handleOpenMenu : undefined}
               onAddList={addList}
+              initialStackId={initialStackId}
             />
           </SafeAreaView>
           <DragOverlay tinted checkbox />
@@ -324,6 +326,7 @@ export default function BoardScreen() {
           stackSourceOf={stackSourceOf}
           loading={loadingContent}
           onAddList={filtered ? undefined : addList}
+          initialStackId={initialStackId}
         />
         <DragOverlay />
       </DragProvider>

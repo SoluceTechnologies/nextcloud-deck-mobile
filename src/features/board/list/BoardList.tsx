@@ -59,10 +59,12 @@ export interface BoardListProps {
   onAddCard?: (stackId: string) => void;
   onOpenMenu?: (stackId: string) => void;
   onAddList?: () => void;
+  initialStackId?: string;
 }
 
 export function BoardList({
   stacks, cardsByStack, filtered, draggable, bottomInset, empty, onOpenCard, onToggleDone, onAddCard, onOpenMenu, onAddList,
+  initialStackId,
 }: BoardListProps) {
   const { colors } = useTheme();
   const { t } = useTranslation();
@@ -154,6 +156,16 @@ export function BoardList({
       },
     [layouts, publishSoon],
   );
+
+  const scrolledToInitial = useRef(false);
+  useEffect(() => {
+    if (scrolledToInitial.current || !initialStackId || rows.length === 0) return undefined;
+    scrolledToInitial.current = true;
+    const index = rows.findIndex((row) => row.kind === 'header' && row.stack.id === initialStackId);
+    if (index <= 0) return undefined;
+    const id = requestAnimationFrame(() => listRef.current?.scrollToIndex({ index, animated: false }));
+    return () => cancelAnimationFrame(id);
+  }, [initialStackId, rows, listRef]);
 
   const onScroll = useAnimatedScrollHandler((event) => {
     const scrollY = event.contentOffset.y;
@@ -268,6 +280,9 @@ export function BoardList({
         onScroll={onScroll}
         scrollEventThrottle={16}
         initialNumToRender={14}
+        onScrollToIndexFailed={({ index, averageItemLength }) =>
+          listRef.current?.scrollToOffset({ offset: index * averageItemLength, animated: false })
+        }
         windowSize={9}
         contentContainerStyle={[styles.content, { paddingBottom: bottomInset + 24 }]}
         ListEmptyComponent={empty}
