@@ -13,7 +13,8 @@
     "errorServer": "El servidor no está disponible temporalmente. Inténtalo más tarde.",
     "errorRateLimited": "Demasiadas solicitudes. Espera un momento e inténtalo de nuevo.",
     "errorRateLimitedRetry": "Demasiadas solicitudes. Inténtalo de nuevo en {{seconds}} s.",
-    "back": "Atrás"
+    "back": "Atrás",
+    "errorRejected": "El servidor rechazó este cambio."
   },
   "tabs": {
     "today": "Hoy",
@@ -177,7 +178,8 @@
       "stackId": "lista",
       "order": "posición",
       "archived": "archivada"
-    }
+    },
+    "retryAll": "Reintentar todo"
   },
   "deck": {
     "unavailableTitle": "Deck no está disponible",
@@ -326,7 +328,8 @@
       "createdBy": "Creada por",
       "created": "Creada",
       "modified": "Modificada"
-    }
+    },
+    "readOnly": "Solo lectura. Puedes ver este tablero, pero no modificarlo."
   },
   "board": {
     "addCard": "Añadir una tarjeta",

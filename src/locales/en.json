@@ -13,7 +13,8 @@
     "errorServer": "The server is temporarily unavailable. Please try again later.",
     "errorRateLimited": "Too many requests. Please wait a moment and try again.",
     "errorRateLimitedRetry": "Too many requests. Please try again in {{seconds}}s.",
-    "back": "Back"
+    "back": "Back",
+    "errorRejected": "The server refused this change."
   },
   "tabs": {
     "today": "Today",
@@ -177,7 +178,8 @@
       "stackId": "list",
       "order": "position",
       "archived": "archived"
-    }
+    },
+    "retryAll": "Retry all"
   },
   "deck": {
     "unavailableTitle": "Deck is not available",
@@ -326,7 +328,8 @@
       "createdBy": "Created by",
       "created": "Created",
       "modified": "Modified"
-    }
+    },
+    "readOnly": "Read only. You can view this board but not change it."
   },
   "board": {
     "addCard": "Add a card",

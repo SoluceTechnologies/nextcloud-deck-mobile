@@ -13,7 +13,8 @@
     "errorServer": "Le serveur est temporairement indisponible. Réessayez plus tard.",
     "errorRateLimited": "Trop de requêtes. Patientez un instant puis réessayez.",
     "errorRateLimitedRetry": "Trop de requêtes. Réessayez dans {{seconds}} s.",
-    "back": "Retour"
+    "back": "Retour",
+    "errorRejected": "Le serveur a refusé cette modification."
   },
   "tabs": {
     "today": "Aujourd'hui",
@@ -177,7 +178,8 @@
       "stackId": "liste",
       "order": "position",
       "archived": "archivée"
-    }
+    },
+    "retryAll": "Tout réessayer"
   },
   "deck": {
     "unavailableTitle": "Deck n'est pas disponible",
@@ -326,7 +328,8 @@
       "createdBy": "Créée par",
       "created": "Créée",
       "modified": "Modifiée"
-    }
+    },
+    "readOnly": "Lecture seule. Vous pouvez consulter ce tableau, mais pas le modifier."
   },
   "board": {
     "addCard": "Ajouter une carte",

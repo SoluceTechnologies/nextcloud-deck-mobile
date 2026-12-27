@@ -9,6 +9,7 @@ import { useDatabase } from '@/database/DatabaseProvider';
 import { safeWrite } from '@/database/utils/safeTransaction';
 import { useAccountStore } from '@/stores/accountStore';
 import { useUiStore } from '@/stores/uiStore';
+import { discardEntry } from '@/sync/outbox/discard';
 import { OUTBOX_FAILED, OUTBOX_QUEUED } from '@/sync/outbox/enqueue';
 import { onLocalWrite } from '@/sync/localWrites';
 import i18n from '@/utils/i18n';
@@ -20,6 +21,9 @@ jest.mock('@/database/DatabaseProvider', () => ({ useDatabase: jest.fn() }));
 jest.mock('@/database/utils/safeTransaction', () => ({
   safeWrite: jest.fn((_db: unknown, fn: () => Promise<unknown>) => fn()),
 }));
+
+jest.mock('@/sync/outbox/discard', () => ({ discardEntry: jest.fn(async () => undefined) }));
+jest.mock('@/hooks/useAccounts', () => ({ useActiveAccount: () => ({ id: 'acc-1' }) }));
 
 const mockUseDatabase = useDatabase as jest.Mock;
 const mockSafeWrite = safeWrite as jest.Mock;
@@ -84,10 +88,10 @@ describe('SyncStatus', () => {
     const failedRow = fakeEntry({ id: 'f1', state: OUTBOX_FAILED });
     mockUseDatabase.mockReturnValue(makeDatabase([queuedRow, failedRow]));
 
-    const { getByText, getAllByText } = render(<SyncStatus />, { wrapper });
+    const { getByText, getAllByText, getByLabelText } = render(<SyncStatus />, { wrapper });
 
     expect(getByText('Queued changes')).toBeTruthy();
-    expect(getByText('Retry now')).toBeTruthy();
+    expect(getByLabelText('Retry now: Create card')).toBeTruthy();
     expect(getByText('Failed changes')).toBeTruthy();
     expect(getAllByText('Create card')).toHaveLength(2);
   });
@@ -113,9 +117,9 @@ describe('SyncStatus', () => {
     mockUseDatabase.mockReturnValue(makeDatabase([failedRow]));
     const database = mockUseDatabase();
 
-    const { getByText } = render(<SyncStatus />, { wrapper });
+    const { getByLabelText } = render(<SyncStatus />, { wrapper });
     await act(async () => {
-      fireEvent.press(getByText('Retry'));
+      fireEvent.press(getByLabelText('Retry: Create card'));
     });
 
     expect(mockSafeWrite).toHaveBeenCalledWith(
@@ -137,9 +141,9 @@ describe('SyncStatus', () => {
     const failedRow = fakeEntry();
     mockUseDatabase.mockReturnValue(makeDatabase([failedRow]));
 
-    const { getByText } = render(<SyncStatus />, { wrapper });
+    const { getByLabelText } = render(<SyncStatus />, { wrapper });
     await act(async () => {
-      fireEvent.press(getByText('Retry'));
+      fireEvent.press(getByLabelText('Retry: Create card'));
     });
 
     expect(onWrite).toHaveBeenCalledTimes(1);
@@ -160,18 +164,17 @@ describe('SyncStatus', () => {
     mockUseDatabase.mockReturnValue(makeDatabase([failedRow]));
     const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
 
-    const { getByText } = render(<SyncStatus />, { wrapper });
-    fireEvent.press(getByText('Discard'));
+    const { getByLabelText } = render(<SyncStatus />, { wrapper });
+    fireEvent.press(getByLabelText('Discard: Create card'));
 
     expect(alertSpy).toHaveBeenCalledTimes(1);
     expect(alertSpy.mock.calls[0][0]).toBe('Discard Change?');
-    expect(failedRow.destroyPermanently).not.toHaveBeenCalled();
-    expect(mockSafeWrite).not.toHaveBeenCalled();
+    expect(discardEntry).not.toHaveBeenCalled();
 
     alertSpy.mockRestore();
   });
 
-  it('destroys the entry through safeWrite once the destructive confirmation button is pressed', async () => {
+  it('discards the entry once the destructive confirmation button is pressed', async () => {
     const failedRow = fakeEntry();
     mockUseDatabase.mockReturnValue(makeDatabase([failedRow]));
     const database = mockUseDatabase();
@@ -179,18 +182,12 @@ describe('SyncStatus', () => {
       buttons?.find((b) => b.style === 'destructive')?.onPress?.();
     });
 
-    const { getByText } = render(<SyncStatus />, { wrapper });
+    const { getByLabelText } = render(<SyncStatus />, { wrapper });
     await act(async () => {
-      fireEvent.press(getByText('Discard'));
+      fireEvent.press(getByLabelText('Discard: Create card'));
     });
 
-    expect(mockSafeWrite).toHaveBeenCalledWith(
-      database,
-      expect.any(Function),
-      10000,
-      'syncStatus:discard',
-    );
-    expect(failedRow.destroyPermanently).toHaveBeenCalledTimes(1);
+    expect(discardEntry).toHaveBeenCalledWith({ db: database, account: { id: 'acc-1' }, entry: failedRow });
   });
 
   it('leaves the entry alone when the confirmation is cancelled', async () => {
@@ -200,13 +197,12 @@ describe('SyncStatus', () => {
       buttons?.find((b) => b.style === 'cancel')?.onPress?.();
     });
 
-    const { getByText } = render(<SyncStatus />, { wrapper });
+    const { getByLabelText } = render(<SyncStatus />, { wrapper });
     await act(async () => {
-      fireEvent.press(getByText('Discard'));
+      fireEvent.press(getByLabelText('Discard: Create card'));
     });
 
-    expect(failedRow.destroyPermanently).not.toHaveBeenCalled();
-    expect(mockSafeWrite).not.toHaveBeenCalled();
+    expect(discardEntry).not.toHaveBeenCalled();
   });
 
   it('shows a conflict reported for the active account, and clears it on dismiss', () => {
@@ -222,6 +218,36 @@ describe('SyncStatus', () => {
     fireEvent.press(getByText('Dismiss'));
 
     expect(useUiStore.getState().conflicts).toEqual([]);
+  });
+
+  it('retries every failed change at once', async () => {
+    const rows = [fakeEntry({ id: 'f1' }), fakeEntry({ id: 'f2' })];
+    mockUseDatabase.mockReturnValue(makeDatabase(rows));
+
+    const { getByText } = render(<SyncStatus />, { wrapper });
+    await act(async () => {
+      fireEvent.press(getByText('Retry all'));
+    });
+
+    expect(rows.map((row) => row.state)).toEqual([OUTBOX_QUEUED, OUTBOX_QUEUED]);
+  });
+
+  it('says the server refused a change it answered with 400', () => {
+    mockUseDatabase.mockReturnValue(makeDatabase([fakeEntry({ lastError: 'HttpError: updateCard HTTP 400' })]));
+
+    const { getByText } = render(<SyncStatus />, { wrapper });
+
+    expect(getByText('The server refused this change.')).toBeTruthy();
+  });
+
+  it('shows a change held back by its parent as waiting, not as an error', () => {
+    mockUseDatabase.mockReturnValue(
+      makeDatabase([fakeEntry({ state: OUTBOX_QUEUED, lastError: 'DeferredIntentError: Deferred: stack has no remote id yet' })]),
+    );
+
+    const { getByText } = render(<SyncStatus />, { wrapper });
+
+    expect(getByText('Waiting to be sent')).toBeTruthy();
   });
 
   it('ignores a conflict reported for a different account', () => {

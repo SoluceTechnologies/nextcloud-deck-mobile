@@ -42,6 +42,8 @@ export function describeMutationError(error: unknown): string {
   const status = statusOf(error);
 
   switch (status) {
+    case 400:
+      return i18n.t('common.errorRejected');
     case 401:
       return i18n.t('common.errorAuth');
     case 403:

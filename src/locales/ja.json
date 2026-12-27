@@ -13,7 +13,8 @@
     "errorServer": "サーバーが一時的に利用できません。しばらくしてからもう一度お試しください。",
     "errorRateLimited": "リクエストが多すぎます。しばらく待ってからもう一度お試しください。",
     "errorRateLimitedRetry": "リクエストが多すぎます。{{seconds}}秒後にもう一度お試しください。",
-    "back": "戻る"
+    "back": "戻る",
+    "errorRejected": "サーバーがこの変更を拒否しました。"
   },
   "tabs": {
     "today": "今日",
@@ -177,7 +178,8 @@
       "stackId": "リスト",
       "order": "位置",
       "archived": "アーカイブ"
-    }
+    },
+    "retryAll": "すべて再試行"
   },
   "deck": {
     "unavailableTitle": "Deck を利用できません",
@@ -258,7 +260,7 @@
       "openExternally": "外部アプリで開く"
     },
     "description": "説明",
-    "noDescription": "説明なし",
+    "noDescription": "説明はありません",
     "addDescription": "説明を追加…",
     "rawEditorNotice": "この説明にはリッチエディターで保持できない書式が含まれているため、Markdown テキストとして編集しています。",
     "format": {
@@ -326,7 +328,8 @@
       "createdBy": "作成者",
       "created": "作成日時",
       "modified": "更新日時"
-    }
+    },
+    "readOnly": "閲覧のみ。このボードは表示できますが、変更はできません。"
   },
   "board": {
     "addCard": "カードを追加",
