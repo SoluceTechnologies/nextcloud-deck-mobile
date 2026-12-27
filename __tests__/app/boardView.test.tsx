@@ -381,7 +381,7 @@ describe('list actions', () => {
   it('puts the lists back in database order when a drop cannot be saved', async () => {
     renderScreen();
     mockStackMove.mockRejectedValueOnce(new Error('offline'));
-    mockDragContextValue.stackOrder.value = ['s2', 's1']; // the drag preview
+    mockDragContextValue.stackOrder.value = ['s2', 's1'];
     await act(async () => capturedDragProps?.onStackDrop?.('s1', 1));
     expect(mockDragContextValue.stackOrder.value).toEqual(['s1', 's2']);
   });

@@ -162,7 +162,6 @@ export async function unassignUserFromCard(
   });
 }
 
-/** Dependencies and clone are only exposed on the OCS API. */
 export async function addDependentCard(
   account: DeckAccount,
   cardRemoteId: string,

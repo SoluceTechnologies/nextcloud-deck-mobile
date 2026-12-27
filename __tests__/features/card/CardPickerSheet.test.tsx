@@ -3,8 +3,6 @@ import { render, screen, fireEvent } from '@testing-library/react-native';
 import { ThemeWrapper } from '../../helpers/theme';
 import { CardPickerSheet } from '../../../src/features/card/components/CardPickerSheet';
 
-// Sheet renders via useSafeAreaInsets(), which throws without a provider —
-// same fix already used in BoardActionsSheet.test.tsx.
 jest.mock('react-native-safe-area-context', () =>
   require('react-native-safe-area-context/jest/mock').default,
 );
@@ -75,10 +73,6 @@ it('resolves at the list in stack mode', () => {
   expect(onPick).toHaveBeenCalledWith({ boardLocalId: 'b1', stackLocalId: 's1' });
 });
 
-// QuickAddCardFlow relies on this exact ordering to tell a completed pick
-// apart from a genuine cancel (see QuickAddCardFlow.tsx's `justPicked` ref) —
-// pinned here so a future change to `pick()` that breaks it (e.g. only
-// closing on a cancel) fails at the source, not in a consumer's mock.
 it('calls onPick and then onClose synchronously on a successful pick', () => {
   const calls: string[] = [];
   const onPick = jest.fn(() => calls.push('onPick'));

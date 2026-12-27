@@ -14,9 +14,6 @@ import { OUTBOX_FAILED, OUTBOX_QUEUED } from '@/sync/outbox/enqueue';
 import { onLocalWrite } from '@/sync/localWrites';
 import i18n from '@/utils/i18n';
 
-// No precedent in this repo for full WatermelonDB wiring in a component
-// test; a hand-rolled fake collection (same shape the sync task tests use)
-// plus a hand-rolled observable is enough to drive the component.
 jest.mock('@/database/DatabaseProvider', () => ({ useDatabase: jest.fn() }));
 jest.mock('@/database/utils/safeTransaction', () => ({
   safeWrite: jest.fn((_db: unknown, fn: () => Promise<unknown>) => fn()),
@@ -46,7 +43,6 @@ function fakeEntry(over: Record<string, unknown> = {}) {
   return row;
 }
 
-/** Mirrors `database.get(table).query(...).observeWithColumns(...).subscribe(cb)`. */
 function makeDatabase(rows: any[], titles: Record<string, string> = {}) {
   const subscribe = jest.fn((cb: (rows: any[]) => void) => {
     cb(rows);
@@ -213,7 +209,7 @@ describe('SyncStatus', () => {
     const { getByText } = render(<SyncStatus />, { wrapper });
 
     expect(getByText('Conflicts')).toBeTruthy();
-    expect(getByText('title')).toBeTruthy(); // card title unknown locally: field only
+    expect(getByText('title')).toBeTruthy();
 
     fireEvent.press(getByText('Dismiss'));
 

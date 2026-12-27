@@ -1,4 +1,3 @@
-// __tests__/sync/outbox/drain.test.ts
 import { drainOutbox, backoffMs, MAX_ATTEMPTS } from '../../../src/sync/outbox/drain';
 import { executeIntent, DeferredIntentError } from '../../../src/sync/outbox/handlers';
 import { HttpError } from '../../../src/services/shared/errors';
@@ -47,8 +46,6 @@ function entryRow(id: string, intent: Intent, over: Record<string, unknown> = {}
   return row;
 }
 
-// A destroyed row is gone from the next query, as it would be from the real
-// table — a follow-up pass must only ever see what is still queued.
 function makeDb(rows: any[]) {
   return {
     get: jest.fn(() => ({
@@ -112,9 +109,6 @@ describe('drainOutbox', () => {
     expect(onConflict).toHaveBeenCalledWith({ cardId: 'c1', fields: ['title'] });
   });
 
-  // Narrowing `fields` is inert unless the request body follows it: the dropped
-  // field's server value has to reach the handler, or the PUT sends the local
-  // value anyway and destroys the edit `onConflict` just reported as protected.
   it('hands the handler the server value of every field it dropped', async () => {
     const row = entryRow(
       '1',
@@ -314,25 +308,15 @@ describe('drainOutbox', () => {
     mockExecute.mockResolvedValue(undefined);
     const db = makeDb([first, second]);
 
-    // Neither call is awaited before the other starts: this is the scheduler
-    // tick and a reconnect (or two mount-time effects) racing each other.
     const [a, b] = [drainOutbox({ db, account }), drainOutbox({ db, account })];
     await Promise.all([a, b]);
 
-    // The second call joined the in-flight pass instead of starting its own,
-    // so nothing was sent twice. It cannot tell a race from a write that
-    // landed mid-pass, so the drain reads the queue once more when the pass
-    // ends — and that follow-up finds nothing left to send.
     expect(mockExecute).toHaveBeenCalledTimes(2);
     expect(db.get).toHaveBeenCalledTimes(2);
     expect(first.destroyed).toBe(true);
     expect(second.destroyed).toBe(true);
   });
 
-  // The queue is read once per pass, so a write committed while a pass is in
-  // flight is invisible to it — and its onLocalWrite drain call only joins that
-  // same pass. Nothing else is scheduled to pick the write up: it has to be the
-  // drain itself, once, when the pass ends.
   it('runs one follow-up pass for a write that arrived while a pass was in flight', async () => {
     const first = entryRow('1', archive);
     const second = entryRow('2', { kind: 'createCard', cardId: 'c2' });
@@ -346,7 +330,6 @@ describe('drainOutbox', () => {
     mockExecute.mockImplementationOnce(() => held).mockResolvedValue(undefined);
 
     const pass = drainOutbox({ db, account });
-    // Parks the pass on entry 1's executeIntent, past its one read of the queue.
     await new Promise((r) => setTimeout(r, 0));
     expect(mockExecute).toHaveBeenCalledTimes(1);
 
@@ -358,7 +341,6 @@ describe('drainOutbox', () => {
 
     expect(mockExecute).toHaveBeenCalledTimes(3);
     expect(third.destroyed).toBe(true);
-    // One follow-up, not a loop: exactly two reads of the queue.
     expect(db.get).toHaveBeenCalledTimes(2);
   });
 

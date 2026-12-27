@@ -4,7 +4,6 @@ import { mutate, protectedFieldsOf, entityRefOf, OUTBOX_QUEUED, OUTBOX_FAILED } 
 import type { Intent } from '../../../src/sync/outbox/types';
 import { localWriteEpoch } from '../../../src/sync/localWrites';
 
-/** A stand-in for a WatermelonDB record prepared via prepareCreate/prepareUpdate/prepareMarkAsDeleted. */
 function fakePreparedOp(preparedState: string): Model {
   return { _preparedState: preparedState } as unknown as Model;
 }
@@ -77,8 +76,6 @@ describe('protectedFieldsOf', () => {
     ).toEqual([]);
   });
 
-  // Explicit rather than left to the default: a comment touches no card
-  // column, so there is nothing here for a card sync to shield.
   it('protects nothing for a comment creation', () => {
     expect(
       protectedFieldsOf({ kind: 'createComment', commentId: 'cm1', cardId: 'c1', message: 'hi' }),
@@ -114,8 +111,6 @@ describe('entityRefOf', () => {
     ).toEqual({ entityType: 'board', entityId: 'b1' });
   });
 
-  // A queued comment must not shield or coalesce with its card (R46): it has
-  // to be addressed by its own id even though it also carries a cardId.
   it('addresses a comment intent by its own comment id, not the card it also carries', () => {
     expect(
       entityRefOf({ kind: 'createComment', commentId: 'cm1', cardId: 'c1', message: 'hi' }),
@@ -135,7 +130,6 @@ describe('mutate', () => {
       applyLocal: () => localOp,
     });
 
-    // One batch, containing exactly the local op and the outbox row together.
     expect(batches).toHaveLength(1);
     expect(batches[0]).toEqual([
       localOp,
@@ -204,7 +198,6 @@ describe('mutate', () => {
       }),
     ).rejects.toThrow('local write failed');
 
-    // Never reached db.batch() at all — not the local op, not the outbox row.
     expect(batches).toHaveLength(0);
   });
 });
