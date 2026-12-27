@@ -7,7 +7,7 @@ interface CardIdentityProps {
   title: string;
   boardTitle: string;
   stackTitle: string;
-  onChangeTitle: (title: string) => void;
+  onChangeTitle?: (title: string) => void;
 }
 
 export function CardIdentity({ title, boardTitle, stackTitle, onChangeTitle }: CardIdentityProps) {
@@ -26,7 +26,7 @@ export function CardIdentity({ title, boardTitle, stackTitle, onChangeTitle }: C
   const commit = () => {
     if (!dirtyRef.current) return;
     const trimmed = value.trim();
-    if (trimmed && trimmed !== title) onChangeTitle(trimmed);
+    if (trimmed && trimmed !== title) onChangeTitle?.(trimmed);
   };
 
   const breadcrumb = [boardTitle, stackTitle].filter(Boolean).join(' · ');
@@ -34,7 +34,9 @@ export function CardIdentity({ title, boardTitle, stackTitle, onChangeTitle }: C
   return (
     <List ignoreBorder>
       <View style={styles.container}>
-        {editing ? (
+        {!onChangeTitle ? (
+          <Typography variant="h4">{title}</Typography>
+        ) : editing ? (
           <TextField
             testID="card-title-input"
             autoFocus

@@ -28,7 +28,7 @@ export interface StackColumnProps {
   cards: CardTileData[];
   width: number;
   onCardPress: (cardId: string) => void;
-  onAddCard: (stackId: string) => void;
+  onAddCard?: (stackId: string) => void;
   draggable?: boolean;
   reorderable?: boolean;
   onOpenMenu?: (stackId: string) => void;
@@ -129,7 +129,7 @@ function StackColumnImpl({
     [pushColumnState],
   );
   const keyExtractor = useCallback((item: CardTileData) => item.card.id, []);
-  const handleAddCard = useCallback(() => onAddCard(stack.id), [onAddCard, stack.id]);
+  const handleAddCard = useCallback(() => onAddCard?.(stack.id), [onAddCard, stack.id]);
   const handleOpenMenu = useCallback(() => onOpenMenu?.(stack.id), [onOpenMenu, stack.id]);
 
   const activeId = dragCtx?.activeId;
@@ -195,14 +195,16 @@ function StackColumnImpl({
           />
         )}
 
-        <View style={styles.footer}>
-          <Button
-            variant="secondary"
-            icon={<Plus size={18} color={colors.primary} />}
-            title={t('board.addCard')}
-            onPress={handleAddCard}
-          />
-        </View>
+        {onAddCard ? (
+          <View style={styles.footer}>
+            <Button
+              variant="secondary"
+              icon={<Plus size={18} color={colors.primary} />}
+              title={t('board.addCard')}
+              onPress={handleAddCard}
+            />
+          </View>
+        ) : null}
       </Reanimated.View>
       {reorderable ? (
         <Reanimated.View

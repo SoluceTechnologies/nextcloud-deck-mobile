@@ -138,7 +138,7 @@ export default function BoardScreen() {
           cards={cardTilesByStack.get(item.id) ?? []}
           width={columnWidth}
           onCardPress={handleCardPress}
-          onAddCard={handleAddCard}
+          onAddCard={board?.canEdit ? handleAddCard : undefined}
           draggable={board?.canEdit}
           reorderable={board?.canManage}
           onOpenMenu={board?.canEdit ? handleOpenMenu : undefined}
@@ -216,7 +216,7 @@ export default function BoardScreen() {
           canReorder={board.canManage}
           stackSourceOf={stackSourceOf}
           loading={loadingContent}
-          onAddList={() => setFormTarget({ kind: 'list' })}
+          onAddList={board.canManage ? () => setFormTarget({ kind: 'list' }) : undefined}
         />
         <DragOverlay />
       </DragProvider>
@@ -277,7 +277,7 @@ type BoardColumnsProps = {
   canReorder: boolean;
   stackSourceOf: (stackId: string) => StackDragSource | null;
   loading: boolean;
-  onAddList: () => void;
+  onAddList?: () => void;
 };
 
 function BoardColumns({
@@ -398,9 +398,11 @@ function BoardColumns({
                 ) : null
               }
               ListFooterComponent={
-                <View style={{ width: columnWidth }}>
-                  <Button variant="secondary" title={t('board.addList')} onPress={onAddList} />
-                </View>
+                onAddList ? (
+                  <View style={{ width: columnWidth }}>
+                    <Button variant="secondary" title={t('board.addList')} onPress={onAddList} />
+                  </View>
+                ) : null
               }
             />
           </Reanimated.View>

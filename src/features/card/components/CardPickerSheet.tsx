@@ -29,7 +29,7 @@ export function CardPickerSheet({
   const [boardLocalId, setBoardLocalId] = useState<string | null>(null);
   const [stackLocalId, setStackLocalId] = useState<string | null>(null);
 
-  const boards = useBoards(accountId);
+  const boards = useBoards(accountId).filter((b) => mode === 'card' || b.canEdit !== false);
   const stacks = useBoardStacks(accountId, boardLocalId);
   const cards = useBoardCards(accountId, boardLocalId).filter((c) => c.stackId === stackLocalId);
 

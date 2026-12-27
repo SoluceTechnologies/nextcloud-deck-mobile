@@ -11,10 +11,10 @@ export interface CardMenuProps {
   visible: boolean;
   card: Card;
   onClose: () => void;
-  onMove: () => void;
+  onMove?: () => void;
   onCopy: () => void;
-  onArchive: () => void;
-  onDelete: () => void;
+  onArchive?: () => void;
+  onDelete?: () => void;
 }
 
 export function CardMenu({ visible, card, onClose, onMove, onCopy, onArchive, onDelete }: CardMenuProps) {
@@ -36,7 +36,7 @@ export function CardMenu({ visible, card, onClose, onMove, onCopy, onArchive, on
           text: t('card.menu.delete'),
           style: 'destructive',
           onPress: () => {
-            onDelete();
+            onDelete?.();
             onClose();
           },
         },
@@ -47,23 +47,27 @@ export function CardMenu({ visible, card, onClose, onMove, onCopy, onArchive, on
   const canCopy = card.remoteId !== '' && online;
 
   const actions: SheetAction[] = [
-    { key: 'move', title: t('card.menu.move'), icon: <MoveRight />, onPress: run(onMove) },
+    ...(onMove ? [{ key: 'move', title: t('card.menu.move'), icon: <MoveRight />, onPress: run(onMove) }] : []),
     ...(canCopy
       ? [{ key: 'copy', title: t('card.menu.copy'), icon: <Copy />, onPress: run(onCopy) }]
       : []),
-    {
-      key: 'archive',
-      title: t(card.archived ? 'card.menu.unarchive' : 'card.menu.archive'),
-      icon: card.archived ? <ArchiveRestore /> : <Archive />,
-      onPress: run(onArchive),
-    },
-    {
-      key: 'delete',
-      title: t('card.menu.delete'),
-      icon: <Trash2 />,
-      destructive: true,
-      onPress: handleDelete,
-    },
+    ...(onArchive
+      ? [{
+          key: 'archive',
+          title: t(card.archived ? 'card.menu.unarchive' : 'card.menu.archive'),
+          icon: card.archived ? <ArchiveRestore /> : <Archive />,
+          onPress: run(onArchive),
+        }]
+      : []),
+    ...(onDelete
+      ? [{
+          key: 'delete',
+          title: t('card.menu.delete'),
+          icon: <Trash2 />,
+          destructive: true,
+          onPress: handleDelete,
+        }]
+      : []),
   ];
 
   return (

@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter, useTheme } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import {
-  CalendarClock, CalendarDays, ChevronRight, Ellipsis, Link2, Palette, Tag, Users, X,
+  CalendarClock, CalendarDays, ChevronRight, Ellipsis, Link2, Lock, Palette, Tag, Users, X,
 } from 'lucide-react-native';
 
 import { useAccountStore } from '@/stores/accountStore';
@@ -30,6 +30,7 @@ import { LabelsSheet } from '@/features/card/components/LabelsSheet';
 import { dueStateOf } from '@/features/card/dueState';
 import { useCardDetailSync } from '@/features/card/hooks/useCardDetailSync';
 import { DescriptionEditor } from '@/features/card/markdown/DescriptionEditor';
+import { DescriptionView } from '@/features/card/markdown/DescriptionView';
 import {
   parseArray, participantName, participantsOf, type Participant,
 } from '@/features/card/participants';
@@ -86,6 +87,7 @@ export default function CardDetailScreen() {
   }, [card?.dependentCardsJson, accountCards]);
 
   const board = boards.find((b) => b.id === card?.boardId);
+  const canEdit = board?.canEdit !== false;
   const participants = useMemo(
     () => (board ? participantsOf(board) : []),
     [board?.usersJson, board?.aclJson],
@@ -144,6 +146,12 @@ export default function CardDetailScreen() {
     );
   };
 
+  const toggleDone = canEdit
+    ? () => void cardActions.setDone(card, !card.doneAt).catch(() => undefined)
+    : undefined;
+  const whenEditable = <T,>(value: T): T | undefined => (canEdit ? value : undefined);
+  const chevron = canEdit ? <ChevronRight size={20} color={colors.textTertiary} /> : undefined;
+
   const dueState = dueStateOf(card.duedate ?? null, card.doneAt ?? null, Date.now());
   const overdueLine =
     dueState.kind === 'overdue'
@@ -164,10 +172,15 @@ export default function CardDetailScreen() {
             title={card.title}
             boardTitle={board?.title ?? ''}
             stackTitle={stack?.title ?? ''}
-            onChangeTitle={(title) => void cardActions.patch(card, { title }).catch(() => undefined)}
+            onChangeTitle={whenEditable((title: string) => void cardActions.patch(card, { title }).catch(() => undefined))}
           />
+          {canEdit ? null : (
+            <View style={styles.readOnly}>
+              <Lock size={16} color={colors.textSecondary} />
+              <Typography variant="caption" color="secondary" style={styles.flex}>{t('card.readOnly')}</Typography>
+            </View>
+          )}
           <View testID="card-sections" style={styles.sections}>
-            {/* Status and scheduling — what the card is doing right now. */}
             <List>
               <Item
                 title={t(card.doneAt ? 'card.markNotDone' : 'card.markDone')}
@@ -177,17 +190,17 @@ export default function CardDetailScreen() {
                     testID="card-done"
                     checked={Boolean(card.doneAt)}
                     accessibilityLabel={t(card.doneAt ? 'card.markNotDone' : 'card.markDone')}
-                    onPress={() => void cardActions.setDone(card, !card.doneAt).catch(() => undefined)}
+                    onPress={toggleDone}
                   />
                 }
-                onPress={() => void cardActions.setDone(card, !card.doneAt).catch(() => undefined)}
+                onPress={toggleDone}
               />
               <DateRow
                 label={t('card.startDate')}
                 emptyLabel={t('card.noStartDate')}
                 icon={<IconTile><CalendarDays /></IconTile>}
                 value={card.startdate ?? null}
-                onChange={(v) => void cardActions.patch(card, { startdate: v }).catch(() => undefined)}
+                onChange={whenEditable((v: number | null) => void cardActions.patch(card, { startdate: v }).catch(() => undefined))}
               />
               <DateRow
                 label={t('card.dueDate')}
@@ -195,7 +208,7 @@ export default function CardDetailScreen() {
                 icon={<IconTile><CalendarClock /></IconTile>}
                 value={card.duedate ?? null}
                 overdueLine={overdueLine}
-                onChange={(v) => void cardActions.patch(card, { duedate: v }).catch(() => undefined)}
+                onChange={whenEditable((v: number | null) => void cardActions.patch(card, { duedate: v }).catch(() => undefined))}
               />
             </List>
 
@@ -206,8 +219,8 @@ export default function CardDetailScreen() {
                   cardLabels.length > 0 ? cardLabels.map((l) => l.title).join(', ') : t('card.noLabels')
                 }
                 leading={<IconTile><Tag /></IconTile>}
-                trailing={<ChevronRight size={20} color={colors.textTertiary} />}
-                onPress={() => setLabelsSheetVisible(true)}
+                trailing={chevron}
+                onPress={whenEditable(() => setLabelsSheetVisible(true))}
               />
               <Item
                 title={t('card.assignees')}
@@ -217,8 +230,8 @@ export default function CardDetailScreen() {
                     : t('card.noAssignees')
                 }
                 leading={<IconTile><Users /></IconTile>}
-                trailing={<ChevronRight size={20} color={colors.textTertiary} />}
-                onPress={() => setAssigneesSheetVisible(true)}
+                trailing={chevron}
+                onPress={whenEditable(() => setAssigneesSheetVisible(true))}
               />
               <Item
                 title={t('card.dependencies')}
@@ -228,8 +241,8 @@ export default function CardDetailScreen() {
                     : t('card.noDependencies')
                 }
                 leading={<IconTile><Link2 /></IconTile>}
-                trailing={<ChevronRight size={20} color={colors.textTertiary} />}
-                onPress={() => setDependenciesSheetVisible(true)}
+                trailing={chevron}
+                onPress={whenEditable(() => setDependenciesSheetVisible(true))}
               />
               <Item
                 title={t('card.color')}
@@ -243,15 +256,19 @@ export default function CardDetailScreen() {
                     <IconTile><Palette /></IconTile>
                   )
                 }
-                trailing={<ChevronRight size={20} color={colors.textTertiary} />}
-                onPress={() => setColorSheetVisible(true)}
+                trailing={chevron}
+                onPress={whenEditable(() => setColorSheetVisible(true))}
               />
             </List>
-            <DescriptionEditor
-              markdown={card.description}
-              onSave={(md) => void cardActions.patch(card, { description: md }).catch(() => undefined)}
-              onToggleTask={(next) => void cardActions.patch(card, { description: next }).catch(() => undefined)}
-            />
+            {canEdit ? (
+              <DescriptionEditor
+                markdown={card.description}
+                onSave={(md) => void cardActions.patch(card, { description: md }).catch(() => undefined)}
+                onToggleTask={(next) => void cardActions.patch(card, { description: next }).catch(() => undefined)}
+              />
+            ) : (
+              <DescriptionView markdown={card.description} />
+            )}
             <AttachmentsSection
               attachments={attachments}
               loading={detailLoading}
@@ -349,16 +366,16 @@ export default function CardDetailScreen() {
         visible={menuVisible}
         card={card}
         onClose={() => setMenuVisible(false)}
-        onMove={() => setPickerPurpose('move')}
+        onMove={whenEditable(() => setPickerPurpose('move'))}
         onCopy={() => setPickerPurpose('copy')}
-        onArchive={() => {
+        onArchive={whenEditable(() => {
           void cardActions.setArchived(card, !card.archived).catch(() => undefined);
           router.back();
-        }}
-        onDelete={() => {
+        })}
+        onDelete={whenEditable(() => {
           void cardActions.remove(card).catch(() => undefined);
           router.back();
-        }}
+        })}
       />
       <AttachmentPreview
         attachment={previewing}
@@ -400,6 +417,7 @@ const styles = StyleSheet.create({
     paddingBottom: 32,
   },
   sections: { marginTop: 24, gap: 24 },
+  readOnly: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingTop: 12 },
   colorTile: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   detailRow: { paddingHorizontal: 16, paddingVertical: 12, gap: 2 },
 });

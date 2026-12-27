@@ -582,3 +582,41 @@ describe('the empty states', () => {
     expect(screen.getByText('card.noCommentsHint')).toBeTruthy();
   });
 });
+
+describe('on a read-only board', () => {
+  beforeEach(() => {
+    const { useBoards } = require('../../src/database/hooks/useBoards');
+    (useBoards as jest.Mock).mockReturnValue([{ id: 'b1', title: 'Team', remoteId: 'B1', canEdit: false }]);
+    mockCard({ description: 'Body' });
+    render(<CardDetailScreen />, { wrapper: ThemeWrapper });
+  });
+
+  afterEach(() => {
+    const { useBoards } = require('../../src/database/hooks/useBoards');
+    (useBoards as jest.Mock).mockReturnValue([{ id: 'b1', title: 'Finance & Juridique', remoteId: 'B1' }]);
+  });
+
+  it('says so', () => {
+    expect(screen.getByText('card.readOnly')).toBeTruthy();
+  });
+
+  it('ignores a press on the done row, the title and the fields', () => {
+    fireEvent.press(screen.getByText('card.markDone'));
+    fireEvent.press(screen.getByText('Payer le loyer'));
+    fireEvent.press(screen.getByText('card.labels'));
+    fireEvent.press(screen.getByText('card.dueDate'));
+
+    expect(requireCardActionsMock().setDone).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('card-title-input')).toBeNull();
+    expect(screen.queryByText('card.newLabel')).toBeNull();
+    expect(screen.queryByTestId('description-edit')).toBeNull();
+  });
+
+  it('offers no change in the menu', () => {
+    fireEvent.press(screen.getByTestId('card-menu'));
+
+    expect(screen.queryByText('card.menu.move')).toBeNull();
+    expect(screen.queryByText('card.menu.archive')).toBeNull();
+    expect(screen.queryByText('card.menu.delete')).toBeNull();
+  });
+});

@@ -399,5 +399,7 @@ describe('list actions', () => {
     ]);
     renderScreen();
     expect(screen.queryByLabelText('board.actions.menu')).toBeNull();
+    expect(screen.queryByText('board.addCard')).toBeNull();
+    expect(screen.queryByText('board.addList')).toBeNull();
   });
 });

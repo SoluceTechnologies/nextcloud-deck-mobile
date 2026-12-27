@@ -10,8 +10,8 @@ import { useMarkdownStyle } from './markdownStyle';
 
 export interface DescriptionViewProps {
   markdown: string;
-  onToggleTask: (next: string) => void;
-  onEdit: () => void;
+  onToggleTask?: (next: string) => void;
+  onEdit?: () => void;
 }
 
 export function DescriptionView({ markdown, onToggleTask, onEdit }: DescriptionViewProps) {
@@ -24,7 +24,7 @@ export function DescriptionView({ markdown, onToggleTask, onEdit }: DescriptionV
     <SectionCard
       icon={<AlignLeft />}
       title={t('card.description')}
-      action={
+      action={onEdit ? (
         <IconButton
           testID="description-edit"
           accessibilityLabel={t('card.description')}
@@ -33,9 +33,11 @@ export function DescriptionView({ markdown, onToggleTask, onEdit }: DescriptionV
         >
           <SquarePen size={18} color={colors.textTertiary} />
         </IconButton>
-      }
+      ) : undefined}
     >
-      {empty ? (
+      {empty && !onEdit ? (
+        <Typography color="secondary">{t('card.noDescription')}</Typography>
+      ) : empty ? (
         <AnimatedPressable testID="description-empty" onPress={onEdit} scaleTo={0.99}>
           <Typography color="secondary">{t('card.addDescription')}</Typography>
         </AnimatedPressable>
@@ -47,7 +49,7 @@ export function DescriptionView({ markdown, onToggleTask, onEdit }: DescriptionV
           testID="description-markdown"
           onTaskListItemPress={(e) => {
             const next = toggleTaskAtIndex(markdown, e.index, e.checked);
-            if (next !== markdown) onToggleTask(next);
+            if (next !== markdown) onToggleTask?.(next);
           }}
         />
       )}

@@ -119,3 +119,17 @@ it('goes back up a level rather than closing', () => {
   expect(screen.getByText('Commercial')).toBeTruthy();
   expect(onClose).not.toHaveBeenCalled();
 });
+
+it('leaves read-only boards out when choosing where to put a card', () => {
+  const { useBoards } = jest.requireMock('../../../src/database/hooks/useBoards');
+  useBoards.mockReturnValue([
+    { id: 'b1', title: 'Commercial', canEdit: true },
+    { id: 'b2', title: 'Direction', canEdit: false },
+  ]);
+  const props = { visible: true, accountId: 'a1', onClose: jest.fn(), onPick: jest.fn() };
+  const { rerender } = render(<CardPickerSheet {...props} mode="stack" />, { wrapper: ThemeWrapper });
+  expect(screen.queryByText('Direction')).toBeNull();
+
+  rerender(<CardPickerSheet {...props} mode="card" />);
+  expect(screen.getByText('Direction')).toBeTruthy();
+});

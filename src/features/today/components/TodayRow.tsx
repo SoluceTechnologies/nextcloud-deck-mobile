@@ -16,7 +16,7 @@ export interface TodayRowProps {
     stackTitle: string;
     assigneeName: string | null;
   };
-  onToggleDone: (id: string) => void;
+  onToggleDone?: (id: string) => void;
   onOpen: (id: string) => void;
 }
 
@@ -30,7 +30,7 @@ export function TodayRow({ item, onToggleDone, onOpen }: TodayRowProps) {
       <Checkbox
         testID={`today-done-${item.id}`}
         accessibilityLabel={t('today.markDone')}
-        onPress={() => onToggleDone(item.id)}
+        onPress={onToggleDone && (() => onToggleDone(item.id))}
       />
       <AnimatedPressable
         testID={`today-row-${item.id}`}

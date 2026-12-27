@@ -40,6 +40,10 @@ export default function TodayScreen() {
   const actions = useCardActions(accountId);
 
   const boardTitleById = useMemo(() => new Map(boards.map((b) => [b.id, b.title])), [boards]);
+  const readOnlyBoards = useMemo(
+    () => new Set(boards.filter((b) => b.canEdit === false).map((b) => b.id)),
+    [boards],
+  );
   const stackTitleById = useMemo(() => new Map(stacks.map((s) => [s.id, s.title])), [stacks]);
 
   const allCards = useAccountCards(accountId);
@@ -109,12 +113,12 @@ export default function TodayScreen() {
               item={{
                 id: card.id,
                 title: card.title,
-                duedate: card.duedate as number, // groupUpcoming only keeps duedate != null
+                duedate: card.duedate as number,
                 boardTitle: boardTitleById.get(card.boardId) ?? '',
                 stackTitle: stackTitleById.get(card.stackId) ?? '',
                 assigneeName: assigneesByCard.get(card.id)?.[0]?.displayName ?? null,
               }}
-              onToggleDone={() => handleToggleDone(card)}
+              onToggleDone={readOnlyBoards.has(card.boardId) ? undefined : () => handleToggleDone(card)}
               onOpen={(id) => router.push(`/card/${id}`)}
             />
           )}
