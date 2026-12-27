@@ -128,7 +128,7 @@ jest.mock('react-native-safe-area-context', () =>
 );
 
 jest.mock('expo-router', () => {
-  const router = { push: jest.fn(), back: jest.fn(), replace: jest.fn(), navigate: jest.fn() };
+  const router = { push: jest.fn(), back: jest.fn(), replace: jest.fn(), navigate: jest.fn(), dismissTo: jest.fn() };
   return {
     ...jest.requireActual('expo-router'),
     router,
@@ -458,4 +458,13 @@ describe('the layouts', () => {
 
     expect(mockCardMove).toHaveBeenCalledWith(expect.objectContaining({ id: 'c' }), 's1', 1, 0.5);
   });
+});
+
+it('goes back to the boards when this one no longer exists', () => {
+  const { useBoardCards } = require('../../src/database/hooks/useBoards');
+  (useBoardCards as jest.Mock).mockReturnValue([]);
+  const { useBoards } = require('../../src/database/hooks/useBoards');
+  (useBoards as jest.Mock).mockReturnValue([{ id: 'other', remoteId: 'B2', title: 'Other', canEdit: true, canManage: true }]);
+  renderScreen();
+  expect(require('expo-router').router.dismissTo).toHaveBeenCalledWith('/(tabs)/boards');
 });

@@ -24,6 +24,7 @@ export function useDeckSync(): void {
     useUiStore.getState().reportConflict({ accountId: account.id, ...info });
   };
 
+  const drainRef = useRef(() => {});
   useEffect(() => {
     if (!account) return;
 
@@ -40,7 +41,7 @@ export function useDeckSync(): void {
     let retryTimer: ReturnType<typeof setTimeout> | null = null;
     let disposed = false;
 
-    const drain = () => {
+    const drain = (drainRef.current = () => {
       if (!getIsOnline()) return;
       if (retryTimer) {
         clearTimeout(retryTimer);
@@ -56,7 +57,7 @@ export function useDeckSync(): void {
           }, Math.max(0, at - Date.now()));
         })
         .catch((e) => console.warn('[sync] outbox drain failed:', String(e)));
-    };
+    });
 
     const offLocalWrite = onLocalWrite(drain);
 
@@ -87,6 +88,6 @@ export function useDeckSync(): void {
     const wasOnline = wasOnlineRef.current;
     wasOnlineRef.current = online;
     if (!account || !online || wasOnline) return;
-    void drainOutbox({ db: getDatabaseInstance(), account, onConflict }).catch(() => undefined);
+    drainRef.current();
   }, [account, online]);
 }

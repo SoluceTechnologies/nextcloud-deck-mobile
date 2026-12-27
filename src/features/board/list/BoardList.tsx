@@ -164,10 +164,11 @@ export function BoardList({
   const scrolledToInitial = useRef(false);
   useEffect(() => {
     if (scrolledToInitial.current || !initialStackId || rows.length === 0) return undefined;
-    scrolledToInitial.current = true;
     const index = rows.findIndex((row) => row.kind === 'header' && row.stack.id === initialStackId);
-    if (index <= 0) return undefined;
-    const id = requestAnimationFrame(() => listRef.current?.scrollToIndex({ index, animated: false }));
+    const id = requestAnimationFrame(() => {
+      scrolledToInitial.current = true;
+      if (index > 0) listRef.current?.scrollToIndex({ index, animated: false });
+    });
     return () => cancelAnimationFrame(id);
   }, [initialStackId, rows, listRef]);
 

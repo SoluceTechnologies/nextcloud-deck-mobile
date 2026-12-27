@@ -116,12 +116,11 @@ export function BoardColumns({
   const scrolledToInitial = useRef(false);
   useEffect(() => {
     if (scrolledToInitial.current || !initialStackId || stacks.length === 0) return undefined;
-    scrolledToInitial.current = true;
     const index = stacks.findIndex((s) => s.id === initialStackId);
-    if (index <= 0) return undefined;
-    const id = requestAnimationFrame(() =>
-      listRef.current?.scrollToOffset({ offset: index * (columnWidth + COLUMN_GAP), animated: false }),
-    );
+    const id = requestAnimationFrame(() => {
+      scrolledToInitial.current = true;
+      if (index > 0) listRef.current?.scrollToOffset({ offset: index * (columnWidth + COLUMN_GAP), animated: false });
+    });
     return () => cancelAnimationFrame(id);
   }, [initialStackId, stacks, columnWidth, listRef]);
 

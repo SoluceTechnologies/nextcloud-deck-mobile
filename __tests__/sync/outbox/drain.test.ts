@@ -445,3 +445,21 @@ describe('edits merged into one request', () => {
     expect(row.destroyed).toBe(true);
   });
 });
+
+it('sends another card changed while a refused one backs off, without waiting', async () => {
+  const slow = entryRow('1', archive);
+  const rows = [slow];
+  let fail!: (error: Error) => void;
+  mockExecute.mockImplementationOnce(() => new Promise((_, reject) => { fail = reject; })).mockResolvedValue(undefined);
+
+  const pass = drainOutbox({ db: makeDb(rows), account, now: () => 5000 });
+  await new Promise((r) => setTimeout(r, 0));
+  const other = entryRow('2', { kind: 'setCardArchived', cardId: 'c2', archived: true });
+  rows.push(other);
+  const again = drainOutbox({ db: makeDb(rows), account, now: () => 5000 });
+  fail(new HttpError(500, 'Oops'));
+  await Promise.all([pass, again]);
+
+  expect(other.destroyed).toBe(true);
+  expect(mockExecute).toHaveBeenCalledTimes(2);
+});

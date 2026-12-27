@@ -98,11 +98,12 @@ export function tileShift(
   gap: number,
 ): number {
   'worklet';
+  if (!draggedId || !target) return 0;
   if (frame.list) {
     const tile = frame.registry[stackId]?.tiles.find((candidate) => candidate.cardId === cardId);
     return listShift(tile?.y, cardId === draggedId, draggedId, target, frame, gap);
   }
-  if (!draggedId || !target || target.stackId !== stackId) return 0;
+  if (target.stackId !== stackId) return 0;
   let dragged: TileLayout | null = null;
   for (const id of frame.stackIds) {
     const found = (frame.registry[id]?.tiles ?? []).find((tile) => tile.cardId === draggedId);

@@ -188,3 +188,12 @@ it('toggles done from its own checkbox without opening the card', () => {
   expect(onToggleDone).toHaveBeenCalledTimes(1);
   expect(onPress).not.toHaveBeenCalled();
 });
+
+it('lets a screen reader mark the card done, since its checkbox is inside the card', () => {
+  const onToggleDone = jest.fn();
+  render(<CardTile data={data() as never} onPress={jest.fn()} onToggleDone={onToggleDone} />, { wrapper: ThemeWrapper });
+  const tile = screen.getAllByRole('button')[0];
+  expect(tile.props.accessibilityActions).toEqual([{ name: 'toggleDone', label: 'card.markDone' }]);
+  fireEvent(tile, 'accessibilityAction', { nativeEvent: { actionName: 'toggleDone' } });
+  expect(onToggleDone).toHaveBeenCalled();
+});

@@ -90,6 +90,7 @@ export async function discardEntry({ db, account, entry }: DiscardParams): Promi
 
   const boardRemoteId = intent ? await boardRemoteIdOf(db, intent) : null;
   const unsynced = new Map<string, LocalRow>();
+  let misplaced = false;
   const created = intent && CREATED_ROW[intent.kind]?.(intent);
 
   await safeWrite(
@@ -108,6 +109,21 @@ export async function discardEntry({ db, account, entry }: DiscardParams): Promi
           .fetch();
         for (const row of related) entries.set(row.id, row);
       }
+      for (const id of unsynced.keys()) {
+        const movedHere = await db
+          .get<Card>('cards')
+          .query(Q.where('account_id', account.id), Q.where('stack_id', id))
+          .fetch();
+        for (const card of movedHere) {
+          if (!card.remoteId) continue;
+          misplaced = true;
+          const related = await db
+            .get<OutboxEntry>('outbox')
+            .query(Q.where('account_id', account.id), Q.where('entity_id', card.id))
+            .fetch();
+          for (const row of related) if (row.kind === 'moveCard') entries.set(row.id, row);
+        }
+      }
       await db.batch([
         ...[...entries.values()].map((row) => row.prepareDestroyPermanently()),
         ...[...unsynced.values()].map((row) => row.prepareDestroyPermanently()),
@@ -117,7 +133,7 @@ export async function discardEntry({ db, account, entry }: DiscardParams): Promi
     'outbox:discard',
   );
 
-  if (!intent || created) return;
+  if (!intent || (created && !misplaced)) return;
   await restoreFromServer(db, account, intent, boardRemoteId).catch((error) =>
     console.warn('[outbox] the server value will come back with the next sync:', String(error)),
   );

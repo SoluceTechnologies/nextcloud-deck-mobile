@@ -53,7 +53,8 @@ export default function BoardScreen() {
   const contentWidth = windowWidth - insets.left - insets.right;
   const accountId = useAccountStore((s) => s.activeAccountId);
 
-  const board = useBoards(accountId).find((b) => b.id === id);
+  const boards = useBoards(accountId);
+  const board = boards.find((b) => b.id === id);
   const boardLocalId = board?.id ?? null;
 
   const stacks = useBoardStacks(accountId, boardLocalId);
@@ -88,6 +89,11 @@ export default function BoardScreen() {
     requestBoardSnapshot(accountId, boardRemoteId);
     return () => useUiStore.getState().setActiveBoardRemoteId(null);
   }, [accountId, boardRemoteId, board?.id]);
+
+  const missing = boards.length > 0 && !board;
+  useEffect(() => {
+    if (missing) router.dismissTo('/(tabs)/boards');
+  }, [missing, router]);
 
   const relations = useMemo(() => ({ labelsByCard, assigneesByCard }), [labelsByCard, assigneesByCard]);
   const visibleCards = useMemo(
@@ -215,7 +221,7 @@ export default function BoardScreen() {
   );
 
   const menuStack = stacks.find((s) => s.id === menuStackId) ?? null;
-  const menuCards = menuStack ? cards.filter((c) => c.stackId === menuStack.id) : [];
+  const menuCards = menuStack ? visibleCards.filter((c) => c.stackId === menuStack.id) : [];
 
   if (!board) {
     return (

@@ -142,8 +142,8 @@ export function drainOutbox(params: DrainParams): Promise<void> {
       inFlight.delete(id);
       requested = rerun.delete(id);
     })
-    .then((backedOff) => {
-      if (requested && !backedOff) return drainOutbox(params);
+    .then((accountBlocked) => {
+      if (requested && !accountBlocked) return drainOutbox(params);
     });
   inFlight.set(id, run);
   return run;
@@ -184,7 +184,6 @@ async function drainOnce({ db, account, now, onConflict }: DrainParams): Promise
 
   const blocked = new Set<string>();
   let createdSomething = false;
-  let backedOff = false;
 
   for (const row of ordered) {
     const intent = sendable.get(row.id);
@@ -233,10 +232,9 @@ async function drainOnce({ db, account, now, onConflict }: DrainParams): Promise
         'outbox:failure',
       );
       if (permanent) continue;
-      backedOff = true;
-      if (concernsWholeAccount(error)) break;
+      if (concernsWholeAccount(error)) return true;
       blocked.add(row.entityId);
     }
   }
-  return backedOff;
+  return false;
 }

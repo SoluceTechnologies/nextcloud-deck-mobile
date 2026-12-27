@@ -42,7 +42,7 @@ describe('useDeleteAccount', () => {
     (getAccounts as jest.Mock).mockReturnValue([]);
   });
 
-  it('revokes an app password the app created, after the purge and before dropping the credentials', async () => {
+  it('revokes an app password the app created once the account is gone, so no sync can write it back', async () => {
     const order: string[] = [];
     (getAccounts as jest.Mock).mockReturnValue([appCreatedAccount]);
     clearDb.mockImplementation(async () => { order.push('db'); });
@@ -52,7 +52,7 @@ describe('useDeleteAccount', () => {
     const { result } = renderHook(() => useDeleteAccount());
     await act(async () => { await result.current.mutateAsync('acc1'); });
 
-    expect(order).toEqual(['db', 'revoke', 'credentials']);
+    expect(order).toEqual(['db', 'credentials', 'revoke']);
     expect(revokePassword).toHaveBeenCalledWith(appCreatedAccount);
   });
 

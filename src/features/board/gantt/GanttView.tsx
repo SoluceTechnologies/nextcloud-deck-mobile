@@ -113,6 +113,13 @@ export function GanttView({
     [assigneesByCard, colorByStack, colors.primary, onMoveDates, onOpenCard, origin, pxPerDay, reveal, scrollX, viewport],
   );
 
+  const daysShown = Math.ceil(viewport / pxPerDay);
+  const windowIndex = Math.floor(daysBetween(origin, firstDate) / daysShown);
+  const visibleTicks = useMemo(
+    () => ticks.filter(({ day }) => day >= (windowIndex - 1) * daysShown && day <= (windowIndex + 3) * daysShown),
+    [ticks, windowIndex, daysShown],
+  );
+
   if (!hasRows) return empty;
 
   const from = dayjs(firstDate);
@@ -171,9 +178,10 @@ export function GanttView({
       >
         <View style={{ width: chartWidth }}>
           <View style={[styles.ticks, { borderColor: colors.border }]}>
-            {ticks.map((tick) => (
+            {visibleTicks.map((tick) => (
               <Typography
                 key={tick.day}
+                testID="gantt-tick"
                 variant="caption"
                 weight={tick.current ? '700' : '500'}
                 color={tick.current ? 'primary' : colors.textSecondary}

@@ -12,6 +12,11 @@ import { ThemeWrapper } from '../../helpers/theme';
 const mockReconnect = jest.fn();
 const mockLoginWithBrowser = jest.fn();
 
+const mockRevoke = jest.fn(async (_account: unknown) => undefined);
+jest.mock('@/services/nextcloud/nextcloud', () => ({
+  ...jest.requireActual('@/services/nextcloud/nextcloud'),
+  revokeAppPassword: (account: unknown) => mockRevoke(account),
+}));
 jest.mock('@/features/account/hooks/useMutateAccount', () => ({
   useReconnectAccount: () => ({ mutateAsync: mockReconnect, isPending: false }),
 }));
@@ -96,6 +101,7 @@ describe('AccountReconnectForm', () => {
     await act(async () => { fireEvent.press(screen.getByTestId('account-reconnect-browser')); });
 
     expect(screen.getByText(i18n.t('settings.account.errors.accountMismatch'))).toBeTruthy();
+    expect(mockRevoke).toHaveBeenCalledWith({ baseUrl: 'https://cloud.example.com', username: 'bob', appPassword: 'app-pw' });
   });
 
   it('spins the browser button while the granted credentials are checked', async () => {

@@ -44,8 +44,8 @@ export function useDeleteAccount() {
         useCallback(async (id: string) => {
             const account = getAccounts().find((candidate) => candidate.id === id);
             await ClearDatabaseForAccount(id);
-            if (account?.ownsAppPassword) await revokeAppPassword(account).catch(() => undefined);
             await deleteAccount(id);
+            if (account?.ownsAppPassword) await revokeAppPassword(account).catch(() => undefined);
             storage.remove(`avatar:${id}`);
             const remaining = await refreshAccounts();
             return {nextActiveId: remaining.find((a) => a.id !== id)?.id ?? null};

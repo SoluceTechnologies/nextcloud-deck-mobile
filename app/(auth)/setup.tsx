@@ -7,7 +7,7 @@ import { useRouter, useTheme } from 'expo-router';
 import { HttpError, describeMutationError } from '@/services/shared/errors';
 import { getAccounts, refreshAccounts, useAccounts } from '@/hooks/useAccounts';
 import { saveAccount, setActiveAccountId } from '@/services/nextcloud/auth';
-import { validateCredentials, fetchUserInfo, exchangeOneTimeToken } from '@/services/nextcloud/nextcloud';
+import { validateCredentials, fetchUserInfo, exchangeOneTimeToken, revokeAppPassword } from '@/services/nextcloud/nextcloud';
 import { useAccountStore } from '@/stores/accountStore';
 import { QrLoginScanner } from '@/features/account/components/QrLoginScanner';
 import type { NcLoginData } from '@/features/account/components/QrLoginScanner';
@@ -89,6 +89,9 @@ export default function SetupScreen() {
       const alreadyConnected = getAccounts().some((existing) =>
         serverKey(existing.baseUrl) === serverKey(connected.baseUrl) && existing.davUserId === connected.davUserId);
       if (alreadyConnected) {
+        if (params.ownsAppPassword) {
+          void revokeAppPassword({ ...params, baseUrl: connected.baseUrl }).catch(() => undefined);
+        }
         setError(t('setup.errors.alreadyConnected', { location: `${t('settings.title')} › ${t('settings.accounts')}` }));
         return;
       }

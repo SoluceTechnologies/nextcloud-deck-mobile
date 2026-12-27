@@ -55,6 +55,7 @@ function CardTileImpl({ data, onPress, onToggleDone, tinted }: CardTileProps) {
   const { colors, radius } = useTheme();
   const { card, labels, assignees } = data;
 
+  const background = tinted ? colors.item : colors.surfaceRaised;
   const done = card.doneAt !== null;
   const title = card.title || t('card.noTitle');
   const shownAssignees = assignees.slice(0, MAX_AVATARS);
@@ -82,10 +83,14 @@ function CardTileImpl({ data, onPress, onToggleDone, tinted }: CardTileProps) {
       accessibilityRole="button"
       accessibilityLabel={title}
       accessibilityState={{ checked: done }}
+      accessibilityActions={
+        onToggleDone && [{ name: 'toggleDone', label: t(done ? 'card.markNotDone' : 'card.markDone') }]
+      }
+      onAccessibilityAction={onToggleDone}
       style={[
         styles.root,
         {
-          backgroundColor: tinted && card.color ? `${card.color}24` : colors.item,
+          backgroundColor: tinted && card.color ? `${card.color}24` : background,
           borderColor: tinted && card.color ? 'transparent' : colors.border,
           borderRadius: radius.md,
         },
@@ -175,7 +180,7 @@ function CardTileImpl({ data, onPress, onToggleDone, tinted }: CardTileProps) {
             {shownAssignees.map((assignee, index) => (
               <View
                 key={assignee.participant}
-                style={[styles.avatarWrap, index > 0 && styles.avatarOverlap, { borderColor: colors.item }]}
+                style={[styles.avatarWrap, index > 0 && styles.avatarOverlap, { borderColor: background }]}
               >
                 <Avatar name={assignee.displayName} size={AVATAR_SIZE} />
               </View>
@@ -186,7 +191,7 @@ function CardTileImpl({ data, onPress, onToggleDone, tinted }: CardTileProps) {
                   styles.avatarWrap,
                   styles.avatarOverlap,
                   styles.overflowBadge,
-                  { borderColor: colors.item, backgroundColor: colors.border },
+                  { borderColor: background, backgroundColor: colors.border },
                 ]}
               >
                 <Typography variant="caption" color="secondary" style={styles.overflowText}>{`+${overflow}`}</Typography>

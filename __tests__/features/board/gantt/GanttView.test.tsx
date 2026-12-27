@@ -97,3 +97,8 @@ it('comes back to the same dates once a filter without result is removed', () =>
   expect(scrollTo.mock.calls.length).toBe(before + 1);
   scrollTo.mockRestore();
 });
+
+it('draws only the dates around the window, even for a card dated decades away', () => {
+  renderGantt({ scale: 'day', cards: [{ ...card, duedate: noon + 20_000 * DAY }] });
+  expect(screen.getAllByTestId('gantt-tick').length).toBeLessThan(60);
+});

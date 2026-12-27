@@ -4,7 +4,7 @@ import { useTheme } from 'expo-router';
 import { Eye, EyeOff, LogIn, QrCode } from 'lucide-react-native';
 
 import { Button, IconButton, Stack, TextField, Typography } from '@/ui/components';
-import { exchangeOneTimeToken } from '@/services/nextcloud/nextcloud';
+import { exchangeOneTimeToken, revokeAppPassword } from '@/services/nextcloud/nextcloud';
 import { describeMutationError, HttpError } from '@/services/shared/errors';
 import { useReconnectAccount } from '../hooks/useMutateAccount';
 import { useCertTrust } from '../hooks/useCertTrust';
@@ -59,6 +59,9 @@ export function AccountReconnectForm({ account, lost, style }: Props) {
       if (error instanceof AccountFieldError) {
         setErrors(error.fields);
         if (error.fields.username) {
+          if (ownsAppPassword && username) {
+            void revokeAppPassword({ baseUrl: account.baseUrl, username, appPassword: password }).catch(() => undefined);
+          }
           setFormError(t(`settings.account.errors.${error.fields.username}`));
         }
       } else {

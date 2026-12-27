@@ -23,10 +23,12 @@ jest.mock('react-native-safe-area-context', () => require('react-native-safe-are
 jest.mock('@/features/account/utils/browserLogin', () => ({
   loginWithBrowser: (baseUrl: string) => mockLoginWithBrowser(baseUrl),
 }));
+const mockRevoke = jest.fn(async (_account: unknown) => undefined);
 jest.mock('@/services/nextcloud/nextcloud', () => ({
   validateCredentials: (params: unknown) => mockValidateCredentials(params),
   fetchUserInfo: async () => ({ displayName: 'Alice' }),
   exchangeOneTimeToken: jest.fn(),
+  revokeAppPassword: (account: unknown) => mockRevoke(account),
 }));
 jest.mock('@/services/nextcloud/auth', () => ({
   saveAccount: (account: unknown) => mockSaveAccount(account),
@@ -166,6 +168,7 @@ describe('SetupScreen browser login', () => {
     })));
     expect(mockSaveAccount).not.toHaveBeenCalled();
     expect(mockReplace).not.toHaveBeenCalled();
+    expect(mockRevoke).toHaveBeenCalledWith(expect.objectContaining({ baseUrl: 'https://cloud.example.com', username: 'alice' }));
   });
 
   it('retries only the connection after a certificate is trusted', async () => {

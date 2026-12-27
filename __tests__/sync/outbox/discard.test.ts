@@ -44,7 +44,7 @@ function makeDb(tables: Record<string, any[]>) {
 }
 
 function entry(id: string, intent: Record<string, unknown>, entityId: string) {
-  return record({ id, accountId: 'acc-1', entityId, payloadJson: JSON.stringify(intent) });
+  return record({ id, accountId: 'acc-1', kind: intent.kind, entityId, payloadJson: JSON.stringify(intent) });
 }
 
 beforeEach(() => jest.clearAllMocks());
@@ -124,4 +124,21 @@ describe('discardEntry', () => {
     await expect(discardEntry({ db, account, entry: refused })).resolves.toBeUndefined();
     expect(removed()).toEqual(['o1']);
   });
+});
+
+it('sends a card back to its real list when the new list it was moved to is discarded', async () => {
+  const refused = entry('o1', { kind: 'createStack', stackId: 's9', title: 'New' }, 's9');
+  const move = entry('o2', { kind: 'moveCard', cardId: 'c1', toStackId: 's9', order: 0 }, 'c1');
+  const rename = entry('o3', { kind: 'patchCard', cardId: 'c1', fields: ['title'], base: {} }, 'c1');
+  const { db, removed } = makeDb({
+    outbox: [refused, move, rename],
+    stacks: [record({ id: 's9', accountId: 'acc-1', boardId: 'b1', remoteId: '' })],
+    cards: [record({ id: 'c1', accountId: 'acc-1', stackId: 's9', boardId: 'b1', remoteId: '42' })],
+    boards: [record({ id: 'b1', remoteId: '7' })],
+  });
+
+  await discardEntry({ db, account, entry: refused });
+
+  expect(removed()).toEqual(['o1', 'o2', 's9']);
+  expect(syncBoardContent).toHaveBeenCalledWith({ db, account, boardRemoteId: '7', full: true });
 });

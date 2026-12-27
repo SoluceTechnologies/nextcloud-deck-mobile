@@ -113,7 +113,7 @@ function GanttRowImpl({
     .activeOffsetX([-3, 3])
     .failOffsetY([-14, 14])
     .hitSlop({ left: 8, right: 12, top: 8, bottom: 8 })
-    .blocksExternalGesture(scrollRef)
+    .blocksExternalGesture(scrollRef, move)
     .onStart(() => {
       lifted.value = true;
       runOnJS(describe)(0, 0);
