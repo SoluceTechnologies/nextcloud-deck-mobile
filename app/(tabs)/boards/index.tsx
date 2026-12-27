@@ -3,7 +3,7 @@ import { FlatList, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, useTheme } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { ArrowUpDown, Plus, Settings } from 'lucide-react-native';
+import { ArrowUpDown, Plus } from 'lucide-react-native';
 
 import { useAccountStore } from '@/stores/accountStore';
 import { useAccountCards, useBoards } from '@/database/hooks/useBoards';
@@ -61,22 +61,9 @@ export default function BoardsScreen() {
 
   return (
     <ViewContainer>
-      <SafeAreaView edges={['top']} style={styles.flex}>
+      <SafeAreaView edges={['top', 'left', 'right']} style={styles.flex}>
         <ScreenHeader
           title={t('boards.title')}
-          left={
-            <IconButton
-              variant="ghost"
-              glass
-              round
-              size={40}
-              accessibilityRole="button"
-              accessibilityLabel={t('tabs.settings')}
-              onPress={() => router.push('/(tabs)/settings')}
-            >
-              <Settings size={22} color={colors.text} />
-            </IconButton>
-          }
           right={
             <View style={styles.headerRight}>
               <Select<BoardSort>

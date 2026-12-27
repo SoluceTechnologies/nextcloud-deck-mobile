@@ -327,7 +327,7 @@
       "otherBoard": "Choose another board"
     },
     "details": {
-      "title": "DETAILS",
+      "title": "Details",
       "createdBy": "Created by",
       "created": "Created",
       "modified": "Modified"
@@ -339,7 +339,8 @@
     "addFileUnsynced": "You can add files once this card is synced.",
     "photos": "Photos",
     "documents": "Files",
-    "addFiles": "Add files"
+    "addFiles": "Add files",
+    "editDescription": "Edit description"
   },
   "board": {
     "addCard": "Add a card",

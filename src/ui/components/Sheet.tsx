@@ -26,6 +26,7 @@ interface SheetProps {
 const OPEN_SPRING = { damping: 28, stiffness: 260, mass: 0.9 };
 
 const IOS = Platform.OS === 'ios';
+const SHEET_MAX_WIDTH = 640;
 
 function Sheet({ visible, onClose, title, children, footer }: SheetProps) {
   const { colors, radius } = useTheme();
@@ -123,6 +124,8 @@ const styles = StyleSheet.create({
   anchor: { flex: 1, justifyContent: 'flex-end' },
   sheet: {
     width: '100%',
+    maxWidth: SHEET_MAX_WIDTH,
+    alignSelf: 'center',
     maxHeight: '100%',
     paddingTop: 8,
   },

@@ -27,7 +27,7 @@ export function DescriptionView({ markdown, onToggleTask, onEdit }: DescriptionV
       action={onEdit ? (
         <IconButton
           testID="description-edit"
-          accessibilityLabel={t('card.description')}
+          accessibilityLabel={t('card.editDescription')}
           size={32}
           onPress={onEdit}
         >

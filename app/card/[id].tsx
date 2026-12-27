@@ -128,7 +128,7 @@ export default function CardDetailScreen() {
   if (!card) {
     return (
       <ViewContainer>
-        <SafeAreaView edges={['top']} style={styles.flex}>
+        <SafeAreaView edges={['top', 'left', 'right']} style={styles.flex}>
           <ScreenHeader left={closeButton} />
           <View style={styles.deleted}>
             <Typography align="center">{t('card.deleted')}</Typography>
@@ -172,7 +172,7 @@ export default function CardDetailScreen() {
 
   return (
     <ViewContainer>
-      <SafeAreaView edges={['top']} style={styles.flex}>
+      <SafeAreaView edges={['top', 'left', 'right']} style={styles.flex}>
         <ScreenHeader left={closeButton} right={menuButton} />
         <ScrollView
           contentContainerStyle={styles.scroll}

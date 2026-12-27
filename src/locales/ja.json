@@ -339,7 +339,8 @@
     "addFileUnsynced": "このカードが同期されるとファイルを追加できます。",
     "photos": "写真",
     "documents": "ファイル",
-    "addFiles": "ファイルを追加"
+    "addFiles": "ファイルを追加",
+    "editDescription": "説明を編集"
   },
   "board": {
     "addCard": "カードを追加",

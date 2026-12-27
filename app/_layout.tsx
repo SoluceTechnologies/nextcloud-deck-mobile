@@ -3,7 +3,7 @@ import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
 import * as ScreenOrientation from 'expo-screen-orientation';
 import { useCallback, useEffect } from 'react';
-import { View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 import { Providers } from '@/components/Providers';
 import { RootNavigator } from '@/components/RootNavigator';
 import FakeSplash from '@/components/FakeSplash';
@@ -13,16 +13,17 @@ import '@/utils/i18n';
 import { useCapabilitiesSync } from '@/hooks/useCapabilitiesSync';
 import { useLanguageSync } from '@/hooks/useLanguageSync';
 import { useDeckSync } from '@/sync/useDeckSync';
-import { isTablet } from '@/utils/device';
+import { isLargeWindow } from '@/utils/device';
 
 function useOrientationLock() {
+  const large = isLargeWindow(useWindowDimensions());
   useEffect(() => {
     ScreenOrientation.lockAsync(
-      isTablet()
+      large
         ? ScreenOrientation.OrientationLock.DEFAULT
         : ScreenOrientation.OrientationLock.PORTRAIT_UP,
     ).catch(() => undefined);
-  }, []);
+  }, [large]);
 }
 
 function ThemedStatusBar() {

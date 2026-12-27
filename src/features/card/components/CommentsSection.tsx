@@ -141,14 +141,12 @@ export function CommentsSection({
 
   return (
     <SectionCard icon={<MessageSquare />} title={t('card.comments')}>
-      {comments.length === 0 ? (
-        <EmptyState
-          testID="comments-empty"
-          loading={Boolean(loading) && expectedCount > 0}
-          icon={<MessageSquare />}
-          title={t('card.noComments')}
-          description={t('card.noCommentsHint')}
-        />
+      {comments.length === 0 && loading && expectedCount > 0 ? (
+        <EmptyState testID="comments-empty" loading title={t('card.noComments')} />
+      ) : comments.length === 0 ? (
+        <Typography testID="comments-empty" variant="caption" color="secondary">
+          {t('card.noCommentsHint')}
+        </Typography>
       ) : (
         roots.map((root) => (
           <View key={root.id}>

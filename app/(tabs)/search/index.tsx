@@ -3,7 +3,7 @@ import { Keyboard, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter, useTheme } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Plus, Settings } from 'lucide-react-native';
+import { Plus } from 'lucide-react-native';
 
 import { useAccountStore } from '@/stores/accountStore';
 import { useRecentSearchStore, type RecentSearch } from '@/stores/recentSearchStore';
@@ -86,23 +86,8 @@ export default function SearchScreen() {
 
   return (
     <ViewContainer>
-      <SafeAreaView edges={['top']} style={styles.flex}>
-        <ScreenHeader
-          title={t('search.title')}
-          left={
-            <IconButton
-              variant="ghost"
-              glass
-              round
-              size={40}
-              accessibilityRole="button"
-              accessibilityLabel={t('tabs.settings')}
-              onPress={() => router.push('/(tabs)/settings')}
-            >
-              <Settings size={22} color={colors.text} />
-            </IconButton>
-          }
-        />
+      <SafeAreaView edges={['top', 'left', 'right']} style={styles.flex}>
+        <ScreenHeader title={t('search.title')} />
 
         <View style={styles.filterSection}>
           <SearchField

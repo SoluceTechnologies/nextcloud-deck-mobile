@@ -327,7 +327,7 @@
       "otherBoard": "Scegli un'altra bacheca"
     },
     "details": {
-      "title": "DETTAGLI",
+      "title": "Dettagli",
       "createdBy": "Creata da",
       "created": "Creata",
       "modified": "Modificata"
@@ -339,7 +339,8 @@
     "addFileUnsynced": "Potrai aggiungere file quando questa scheda sarà sincronizzata.",
     "photos": "Foto",
     "documents": "File",
-    "addFiles": "Aggiungi file"
+    "addFiles": "Aggiungi file",
+    "editDescription": "Modifica la descrizione"
   },
   "board": {
     "addCard": "Aggiungi una scheda",

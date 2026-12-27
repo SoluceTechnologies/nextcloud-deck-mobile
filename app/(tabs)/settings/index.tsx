@@ -26,7 +26,7 @@ export default function SettingsScreen() {
 
   return (
     <ViewContainer>
-      <SafeAreaView edges={['top']} style={styles.flex}>
+      <SafeAreaView edges={['top', 'left', 'right']} style={styles.flex}>
         <View style={styles.column}>
           <ScreenHeader title={t('settings.title')} />
         </View>

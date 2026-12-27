@@ -327,7 +327,7 @@
       "otherBoard": "Elegir otro tablero"
     },
     "details": {
-      "title": "DETALLES",
+      "title": "Detalles",
       "createdBy": "Creada por",
       "created": "Creada",
       "modified": "Modificada"
@@ -339,7 +339,8 @@
     "addFileUnsynced": "Podrás añadir archivos cuando esta tarjeta esté sincronizada.",
     "photos": "Fotos",
     "documents": "Archivos",
-    "addFiles": "Añadir archivos"
+    "addFiles": "Añadir archivos",
+    "editDescription": "Editar la descripción"
   },
   "board": {
     "addCard": "Añadir una tarjeta",

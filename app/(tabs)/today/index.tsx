@@ -96,7 +96,7 @@ export default function TodayScreen() {
 
   return (
     <ViewContainer>
-      <SafeAreaView edges={['top']} style={styles.flex}>
+      <SafeAreaView edges={['top', 'left', 'right']} style={styles.flex}>
         <ScreenHeader title={t('today.title')} />
         <SectionList
           style={styles.flex}

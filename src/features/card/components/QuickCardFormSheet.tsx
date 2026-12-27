@@ -45,6 +45,10 @@ export function QuickCardFormSheet({
       </Typography>
       <TextField
         testID="quick-title"
+        autoFocus
+        returnKeyType="done"
+        submitBehavior="submit"
+        onSubmitEditing={handleSubmit}
         placeholder={t('today.form.titlePlaceholder')}
         value={title}
         onChangeText={setTitle}
