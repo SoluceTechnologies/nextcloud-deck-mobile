@@ -33,3 +33,10 @@ it('treats an unfolded phone like a tablet, and a folded one like a phone', () =
   expect(isLargeWindow({ width: 874, height: 402 })).toBe(false);
   expect(isLargeWindow({ width: 744, height: 1133 })).toBe(true);
 });
+
+it('keeps the name of a button while it is busy and after', () => {
+  const { rerender } = render(<Button title="Log in" loading />, { wrapper: ThemeWrapper });
+  expect(screen.getByRole('button', { name: 'Log in', busy: true })).toBeTruthy();
+  rerender(<Button title="Log in" />);
+  expect(screen.getByRole('button').props.accessibilityLabel).toBe('Log in');
+});

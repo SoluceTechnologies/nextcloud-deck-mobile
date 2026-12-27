@@ -343,14 +343,14 @@
       "modified": "Modificata"
     },
     "readOnly": "Sola lettura. Puoi vedere questa bacheca, ma non modificarla.",
-    "addPhotos": "Aggiungi foto",
     "sendingFile": "Invio…",
     "addFileOffline": "Connettiti a Internet per aggiungere un file.",
     "addFileUnsynced": "Potrai aggiungere file quando questa scheda sarà sincronizzata.",
     "photos": "Foto",
     "documents": "File",
     "addFiles": "Aggiungi file",
-    "editDescription": "Modifica la descrizione"
+    "editDescription": "Modifica la descrizione",
+    "addAttachment": "Aggiungi"
   },
   "board": {
     "addCard": "Aggiungi una scheda",

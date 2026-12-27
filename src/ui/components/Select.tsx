@@ -1,5 +1,7 @@
 import { useRef, useState, type ReactNode } from 'react';
-import { View, Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
+import {
+  View, Modal, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, type GestureResponderEvent,
+} from 'react-native';
 import { ChevronUp, ChevronDown, Check } from 'lucide-react-native';
 import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
 import { useTheme } from 'expo-router';
@@ -30,6 +32,7 @@ interface SelectProps<T> {
   disabled?: boolean;
   trigger?: ReactNode;
   menuWidth?: number;
+  changeAfterClose?: boolean;
   footer?: (close: () => void) => ReactNode;
 }
 
@@ -37,30 +40,49 @@ const ROW_HEIGHT = 58;
 const MAX_VISIBLE = 5;
 const MAX_LIST_HEIGHT = ROW_HEIGHT * MAX_VISIBLE;
 const ICON_DROPDOWN_WIDTH = 240;
+const MENU_MARGIN = 48;
 
 type Anchor = { x: number; y: number; width: number; height: number };
 
+function sheetOffset(event?: GestureResponderEvent): { x: number; y: number } {
+  const touch = event?.nativeEvent as Partial<Record<'pageX' | 'pageY' | 'screenX' | 'screenY', number>> | undefined;
+  if (Platform.OS !== 'ios' || touch?.screenX === undefined || touch.screenY === undefined) return { x: 0, y: 0 };
+  return { x: touch.screenX - (touch.pageX ?? 0), y: touch.screenY - (touch.pageY ?? 0) };
+}
+
 function Select<T>({
   value, options, onChange, variant = 'row', icon, glass = false, busy, accessibilityLabel, disabled,
-  trigger, footer, menuWidth,
+  trigger, footer, menuWidth, changeAfterClose = false,
 }: SelectProps<T>) {
   const { colors } = useTheme();
   const onGlass = glass && LIQUID_GLASS;
   const [open, setOpen] = useState(false);
   const [anchor, setAnchor] = useState<Anchor | null>(null);
   const triggerRef = useRef<View>(null);
+  const pending = useRef<(() => void) | null>(null);
   const { height: screenH, width: screenW } = useWindowDimensions();
 
   const active = options.find((o) => o.value === value) ?? options[0];
 
-  function toggle() {
-    triggerRef.current?.measureInWindow?.((x, y, width, height) => setAnchor({ x, y, width, height }));
+  function toggle(event?: GestureResponderEvent) {
+    const offset = sheetOffset(event);
+    triggerRef.current?.measureInWindow?.((x, y, width, height) =>
+      setAnchor({ x: x + offset.x, y: y + offset.y, width, height }),
+    );
     setOpen((v) => !v);
   }
 
   function select(next: T) {
     setOpen(false);
-    if (next !== value) onChange(next);
+    if (next === value) return;
+    if (changeAfterClose && Platform.OS === 'ios') pending.current = () => onChange(next);
+    else onChange(next);
+  }
+
+  function runPending() {
+    const run = pending.current;
+    pending.current = null;
+    run?.();
   }
 
   const a = anchor;
@@ -70,8 +92,10 @@ function Select<T>({
   } else if (variant === 'icon') {
     dropdownPos = { top: a.y + a.height + 8, left: Math.max(8, a.x + a.width - ICON_DROPDOWN_WIDTH), width: ICON_DROPDOWN_WIDTH };
   } else if (menuWidth) {
+    const menuHeight = Math.min(options.length * ROW_HEIGHT, MAX_LIST_HEIGHT);
+    const openUp = a.y + a.height + menuHeight + MENU_MARGIN > screenH;
     dropdownPos = {
-      top: a.y + a.height + 8,
+      ...(openUp ? { bottom: screenH - a.y + 8 } : { top: a.y + a.height + 8 }),
       left: Math.max(8, Math.min(a.x, screenW - menuWidth - 8)),
       width: menuWidth,
     };
@@ -91,6 +115,7 @@ function Select<T>({
             accessibilityLabel={accessibilityLabel}
             accessibilityState={{ expanded: open, disabled }}
             disabled={disabled}
+            hitSlop={10}
             onPress={toggle}
           >
             {trigger}
@@ -148,7 +173,7 @@ function Select<T>({
         )}
       </View>
 
-      <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
+      <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)} onDismiss={runPending}>
         <Pressable style={StyleSheet.absoluteFill} onPress={() => setOpen(false)} />
         <View style={[styles.dropdown, dropdownPos, { backgroundColor: colors.surface, borderColor: colors.border }]}>
           <ScrollView style={{ maxHeight: MAX_LIST_HEIGHT }} bounces={false}>

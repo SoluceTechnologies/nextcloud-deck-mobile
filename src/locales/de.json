@@ -343,14 +343,14 @@
       "modified": "Geändert"
     },
     "readOnly": "Schreibgeschützt. Sie können dieses Board ansehen, aber nicht ändern.",
-    "addPhotos": "Fotos hinzufügen",
     "sendingFile": "Wird gesendet…",
     "addFileOffline": "Stellen Sie eine Internetverbindung her, um eine Datei hinzuzufügen.",
     "addFileUnsynced": "Sie können Dateien hinzufügen, sobald diese Karte synchronisiert ist.",
     "photos": "Fotos",
     "documents": "Dateien",
     "addFiles": "Dateien hinzufügen",
-    "editDescription": "Beschreibung bearbeiten"
+    "editDescription": "Beschreibung bearbeiten",
+    "addAttachment": "Hinzufügen"
   },
   "board": {
     "addCard": "Karte hinzufügen",

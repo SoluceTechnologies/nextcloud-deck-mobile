@@ -343,14 +343,14 @@
       "modified": "Modified"
     },
     "readOnly": "Read only. You can view this board but not change it.",
-    "addPhotos": "Add photos",
     "sendingFile": "Sending…",
     "addFileOffline": "Connect to the internet to add a file.",
     "addFileUnsynced": "You can add files once this card is synced.",
     "photos": "Photos",
     "documents": "Files",
     "addFiles": "Add files",
-    "editDescription": "Edit description"
+    "editDescription": "Edit description",
+    "addAttachment": "Add"
   },
   "board": {
     "addCard": "Add a card",

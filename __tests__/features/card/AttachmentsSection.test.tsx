@@ -1,3 +1,4 @@
+import { Modal } from 'react-native';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import { ThemeWrapper } from '../../helpers/theme';
@@ -37,10 +38,15 @@ const image: any = {
 const renderSection = (props: any) =>
   render(<AttachmentsSection {...props} />, { wrapper: ThemeWrapper });
 
-it('lists each attachment with its name, size and type', () => {
+it('lists each attachment with its name and size', () => {
   renderSection({ attachments: [pdf], onOpen: jest.fn() });
   expect(screen.getByText('contract.pdf')).toBeTruthy();
   expect(screen.getByText('20 KB')).toBeTruthy();
+});
+
+it('leaves the technical file type out', () => {
+  renderSection({ attachments: [image], onOpen: jest.fn() });
+  expect(screen.queryByText(/image\/jpeg/)).toBeNull();
 });
 
 it('says there are none rather than rendering an empty block', () => {
@@ -103,21 +109,22 @@ it('keeps showing the files it has while a further page loads', () => {
 });
 
 describe('adding files', () => {
-  it('opens the photos or the files in one tap', () => {
+  it('offers photos and files behind one discreet button', () => {
     const onAdd = jest.fn();
     renderSection({ attachments: [], onOpen: jest.fn(), onAdd });
+    expect(screen.queryByText('card.photos')).toBeNull();
 
-    fireEvent.press(screen.getByLabelText('card.addPhotos'));
     fireEvent.press(screen.getByLabelText('card.addFiles'));
+    fireEvent.press(screen.getByText('card.photos'));
+    expect(onAdd).not.toHaveBeenCalled();
 
-    expect(onAdd.mock.calls).toEqual([['photos'], ['files']]);
-    expect(screen.queryByText('card.noFiles')).toBeNull();
+    fireEvent(screen.UNSAFE_getByType(Modal), 'dismiss');
+    expect(onAdd.mock.calls).toEqual([['photos']]);
   });
 
   it('explains why a file cannot be added now', () => {
     renderSection({ attachments: [], onOpen: jest.fn(), onAdd: jest.fn(), addBlockedReason: 'offline' });
 
-    expect(screen.getByLabelText('card.addPhotos')).toBeDisabled();
     expect(screen.getByLabelText('card.addFiles')).toBeDisabled();
     expect(screen.getByText('offline')).toBeTruthy();
   });
@@ -126,7 +133,7 @@ describe('adding files', () => {
     renderSection({ attachments: [], onOpen: jest.fn() });
 
     expect(screen.getByText('card.noFiles')).toBeTruthy();
-    expect(screen.queryByLabelText('card.addPhotos')).toBeNull();
+    expect(screen.queryByLabelText('card.addFiles')).toBeNull();
   });
 
   it('shows a file being sent, and a failed one with its way out', () => {

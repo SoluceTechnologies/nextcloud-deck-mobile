@@ -343,14 +343,14 @@
       "modified": "更新日時"
     },
     "readOnly": "閲覧のみ。このボードは表示できますが、変更はできません。",
-    "addPhotos": "写真を追加",
     "sendingFile": "送信中…",
     "addFileOffline": "ファイルを追加するにはインターネットに接続してください。",
     "addFileUnsynced": "このカードが同期されるとファイルを追加できます。",
     "photos": "写真",
     "documents": "ファイル",
     "addFiles": "ファイルを追加",
-    "editDescription": "説明を編集"
+    "editDescription": "説明を編集",
+    "addAttachment": "追加"
   },
   "board": {
     "addCard": "カードを追加",

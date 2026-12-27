@@ -2,12 +2,13 @@ import type { ComponentType } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useTheme } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { File, FileText, FolderOpen, Image as ImageIcon, Images, Paperclip, RotateCw, X } from 'lucide-react-native';
+import { File, FileText, FolderOpen, Image as ImageIcon, Images, Plus, RotateCw, X } from 'lucide-react-native';
 
 import type Attachment from '@/database/models/Attachment';
 import { describeMutationError } from '@/services/shared/errors';
 import {
-  Button, EmptyState, Icon, IconButton, Item, List, SectionHeader, Spinner, Typography,
+  IconButton, IconTile, Item, List, SectionHeader, Select, Spinner, Typography,
+  type SelectOption,
 } from '@/ui/components';
 
 import type { Upload } from '../attachmentUploads';
@@ -55,6 +56,12 @@ export function AttachmentsSection({
 
   const empty = attachments.length === 0 && uploads.length === 0;
 
+  const addColor = addBlockedReason ? colors.textTertiary : colors.primary;
+  const sources: SelectOption<FileSource | null>[] = [
+    { value: 'photos', label: t('card.photos'), leading: () => <Images size={20} color={colors.textSecondary} /> },
+    { value: 'files', label: t('card.documents'), leading: () => <FolderOpen size={20} color={colors.textSecondary} /> },
+  ];
+
   const uploadRows = uploads.map((upload) => {
     const FileIcon = iconFor(upload.file.mimeType);
     const failed = upload.status === 'failed';
@@ -67,7 +74,7 @@ export function AttachmentsSection({
             {failed ? describeMutationError(upload.error) : t('card.sendingFile')}
           </Typography>
         }
-        leading={<Icon><FileIcon /></Icon>}
+        leading={<IconTile><FileIcon /></IconTile>}
         trailing={
           failed ? (
             <View style={styles.actions}>
@@ -98,9 +105,35 @@ export function AttachmentsSection({
 
   return (
     <View>
-      <SectionHeader title={t('card.files')} />
-      {waiting || (empty && !onAdd) ? (
-        <EmptyState testID="files-empty" loading={waiting} icon={<Paperclip />} title={t('card.noFiles')} />
+      <SectionHeader
+        title={t('card.files')}
+        trailing={
+          onAdd ? (
+            <Select<FileSource | null>
+              value={null}
+              options={sources}
+              onChange={(source) => source && onAdd(source)}
+              changeAfterClose
+              menuWidth={200}
+              accessibilityLabel={t('card.addFiles')}
+              disabled={Boolean(addBlockedReason)}
+              trigger={
+                <View style={styles.add}>
+                  <Plus size={16} color={addColor} />
+                  <Typography variant="body2" color={addColor}>
+                    {t('card.addAttachment')}
+                  </Typography>
+                </View>
+              }
+            />
+          ) : undefined
+        }
+      />
+      {waiting ? <View testID="files-empty-loading"><Spinner /></View> : null}
+      {empty && !waiting ? (
+        <Typography variant="body2" color="secondary" weight="400" style={styles.empty}>
+          {t('card.noFiles')}
+        </Typography>
       ) : null}
       {empty ? null : (
         <List>
@@ -112,16 +145,11 @@ export function AttachmentsSection({
                   <Item
                     title={attachment.fileName}
                     description={
-                      <View style={styles.meta}>
-                        <Typography variant="caption" color="secondary">
-                          {formatSize(attachment.size)}
-                        </Typography>
-                        <Typography variant="caption" color="secondary">
-                          {` · ${attachment.mime}`}
-                        </Typography>
-                      </View>
+                      <Typography variant="caption" color="secondary">
+                        {formatSize(attachment.size)}
+                      </Typography>
                     }
-                    leading={<Icon><AttachmentIcon /></Icon>}
+                    leading={<IconTile><AttachmentIcon /></IconTile>}
                     onPress={() => onOpen(attachment)}
                   />
                 </View>
@@ -131,49 +159,18 @@ export function AttachmentsSection({
           ]}
         </List>
       )}
-      {onAdd ? (
-        <View style={[styles.add, !empty && styles.addBelowList]}>
-          <View style={styles.addButtons}>
-            <Button
-              variant="secondary"
-              size="small"
-              style={styles.addButton}
-              accessibilityRole="button"
-              accessibilityLabel={t('card.addPhotos')}
-              icon={<Images size={18} color={colors.primary} />}
-              title={t('card.photos')}
-              disabled={Boolean(addBlockedReason)}
-              onPress={() => onAdd('photos')}
-            />
-            <Button
-              variant="secondary"
-              size="small"
-              style={styles.addButton}
-              accessibilityRole="button"
-              accessibilityLabel={t('card.addFiles')}
-              icon={<FolderOpen size={18} color={colors.primary} />}
-              title={t('card.documents')}
-              disabled={Boolean(addBlockedReason)}
-              onPress={() => onAdd('files')}
-            />
-          </View>
-          {addBlockedReason ? (
-            <Typography variant="caption" color="secondary" style={styles.reason}>
-              {addBlockedReason}
-            </Typography>
-          ) : null}
-        </View>
+      {onAdd && addBlockedReason ? (
+        <Typography variant="caption" color="secondary" style={styles.reason}>
+          {addBlockedReason}
+        </Typography>
       ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  meta: { flexDirection: 'row' },
-  add: { gap: 8 },
-  addBelowList: { marginTop: 8 },
-  addButtons: { flexDirection: 'row', gap: 8 },
-  addButton: { flex: 1, minHeight: 44 },
-  reason: { paddingHorizontal: 6 },
+  add: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  empty: { paddingHorizontal: 6 },
+  reason: { paddingHorizontal: 6, marginTop: 8 },
   actions: { flexDirection: 'row', marginRight: -12 },
 });

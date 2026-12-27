@@ -343,14 +343,14 @@
       "modified": "Modifiée"
     },
     "readOnly": "Lecture seule. Vous pouvez consulter ce tableau, mais pas le modifier.",
-    "addPhotos": "Ajouter des photos",
     "sendingFile": "Envoi…",
     "addFileOffline": "Connectez-vous à Internet pour ajouter un fichier.",
     "addFileUnsynced": "Vous pourrez ajouter des fichiers une fois cette carte synchronisée.",
     "photos": "Photos",
     "documents": "Fichiers",
     "addFiles": "Ajouter des fichiers",
-    "editDescription": "Modifier la description"
+    "editDescription": "Modifier la description",
+    "addAttachment": "Ajouter"
   },
   "board": {
     "addCard": "Ajouter une carte",
