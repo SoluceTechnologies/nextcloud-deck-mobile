@@ -42,7 +42,8 @@ describe('filterCards', () => {
 });
 
 it('lists each value once, sorted by name, with the lists in board order', () => {
-  const options = facetOptions(stacks, relations, (preset) => preset);
+  const cards = [...relations.labelsByCard.keys(), ...relations.assigneesByCard.keys()].map((id) => ({ id }));
+  const options = facetOptions(stacks, cards, relations, (preset) => preset);
   expect(options.assigned.map((o) => o.label)).toEqual(['Ann', 'Annie']);
   expect(options.tag).toEqual([{ value: 'Bug', label: 'Bug', color: '#f00' }, { value: 'Bugfix', label: 'Bugfix', color: null }]);
   expect(options.list.map((o) => o.value)).toEqual(['s1', 's2']);
@@ -68,4 +69,14 @@ describe('fullIndexOf', () => {
   ])('drops next to the visible neighbour: %j at %i lands at %i', (visible, index, expected) => {
     expect(fullIndexOf(visible, all, index)).toBe(expected);
   });
+});
+
+it('offers only the people and tags of this board', () => {
+  const account = {
+    labelsByCard: new Map([['here', [{ title: 'Bug' }]], ['elsewhere', [{ title: 'Other' }]]]),
+    assigneesByCard: new Map([['elsewhere', [{ participant: 'zoe', displayName: 'Zoe' }]]]),
+  } as any;
+  const options = facetOptions(stacks, [{ id: 'here' }], account, (preset) => preset);
+  expect(options.assigned).toEqual([]);
+  expect(options.tag.map((o) => o.value)).toEqual(['Bug']);
 });

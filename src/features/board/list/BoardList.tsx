@@ -18,7 +18,7 @@ import { CardTile, type CardTileData } from '../components/CardTile';
 import { useDrag, useDragActiveData } from '../dnd/DragContext';
 import { DraggableCard, SHIFT_MS } from '../dnd/DraggableCard';
 import { listShift, targetAt, type DragRegistry } from '../dnd/dragController';
-import { edgeDirection } from '../dnd/dropTarget';
+import { edgeDirection, withUnmeasured } from '../dnd/dropTarget';
 
 const ROW_GAP = 8;
 const RETRY_SCROLL_MS = 80;
@@ -96,22 +96,25 @@ export function BoardList({
   const publish = useCallback(() => {
     const stackIds: string[] = [];
     const registry: DragRegistry = {};
+    const cardsByStackId: Record<string, Parameters<typeof withUnmeasured>[0]> = {};
     for (const row of rowsRef.current) {
       const layout = layouts.get(keyOf(row));
       if (row.kind === 'header') {
         stackIds.push(row.stack.id);
+        cardsByStackId[row.stack.id] = [];
         registry[row.stack.id] = {
           scrollY: 0,
           tiles: [],
           top: layout?.y,
           headerBottom: layout ? layout.y + layout.height : undefined,
         };
-      } else if (layout) {
-        registry[row.stackId].tiles.push({
-          cardId: row.data.card.id, y: layout.y, height: layout.height - ROW_GAP,
+      } else {
+        cardsByStackId[row.stackId].push({
+          cardId: row.data.card.id, ...(layout && { y: layout.y, height: layout.height - ROW_GAP }),
         });
       }
     }
+    for (const id of stackIds) registry[id].tiles = withUnmeasured(cardsByStackId[id]);
     frame.modify((f) => {
       'worklet';
       return { ...f, stackIds, registry, list: f.list ?? { scrollY: 0 } };

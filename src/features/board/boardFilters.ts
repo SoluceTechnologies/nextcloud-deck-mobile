@@ -81,16 +81,17 @@ export function filterCards<T extends CardLike>(
 
 export function facetOptions(
   stacks: StackLike[],
+  cards: { id: string }[],
   relations: Relations,
   dateLabel: (preset: (typeof DATE_PRESETS)[number]) => string,
 ): Record<Facet, FacetOption[]> {
   const tags = new Map<string, string | null>();
-  for (const labels of relations.labelsByCard.values()) {
-    for (const label of labels) tags.set(label.title, label.color ?? null);
-  }
   const people = new Map<string, string>();
-  for (const assignees of relations.assigneesByCard.values()) {
-    for (const person of assignees) people.set(person.participant, person.displayName || person.participant);
+  for (const { id } of cards) {
+    for (const label of relations.labelsByCard.get(id) ?? []) tags.set(label.title, label.color ?? null);
+    for (const person of relations.assigneesByCard.get(id) ?? []) {
+      people.set(person.participant, person.displayName || person.participant);
+    }
   }
   const byLabel = (a: FacetOption, b: FacetOption) => a.label.localeCompare(b.label);
   const colors = stackColors(stacks);

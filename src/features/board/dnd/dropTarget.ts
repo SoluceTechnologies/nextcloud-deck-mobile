@@ -27,6 +27,18 @@ export function stackTileLayouts(
   return tiles;
 }
 
+export function withUnmeasured(cards: { cardId: string; y?: number; height?: number }[]): TileLayout[] {
+  let bottom = -Infinity;
+  const lastMeasured = cards.findLastIndex((card) => card.y !== undefined);
+  return cards.map(({ cardId, y, height = 0 }, index) => {
+    if (y !== undefined) {
+      bottom = y + height;
+      return { cardId, y, height };
+    }
+    return { cardId, y: index > lastMeasured ? Infinity : bottom, height: 0 };
+  });
+}
+
 export function insertionIndexAt(localY: number, tiles: TileLayout[], draggedId: string): number {
   'worklet';
   let index = 0;

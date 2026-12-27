@@ -1,5 +1,6 @@
 import { Q, type Database } from '@nozbe/watermelondb';
 
+import type Card from '@/database/models/Card';
 import type OutboxEntry from '@/database/models/OutboxEntry';
 import { safeWrite } from '@/database/utils/safeTransaction';
 import { HttpError } from '@/services/shared/errors';
@@ -61,6 +62,69 @@ export async function nextRetryAt(db: Database, accountId: string, now: number):
   return later.length > 0 ? Math.min(...later) : null;
 }
 
+function serverValuesIn(row: OutboxEntry): Record<string, unknown> {
+  try {
+    const parsed = JSON.parse(row.serverValuesJson);
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+async function storeMerged(
+  db: Database,
+  group: CoalesceEntry[],
+  send: CoalesceEntry[],
+  drop: string[],
+  byId: ReadonlyMap<string, OutboxEntry>,
+): Promise<void> {
+  const rowOf = (entry: CoalesceEntry) => byId.get(entry.id)!;
+  await safeWrite(
+    db,
+    () => {
+      const patches = group.filter((entry) => entry.intent.kind === 'patchCard').map(rowOf);
+      const merged = send.filter((entry) => !group.includes(entry));
+      return db.batch([
+        ...merged.map((entry) =>
+          rowOf(entry).prepareUpdate((row: OutboxEntry) => {
+            row.payloadJson = JSON.stringify(entry.intent);
+            if (entry.intent.kind === 'patchCard') {
+              row.serverValuesJson = JSON.stringify(Object.assign({}, ...patches.map(serverValuesIn)));
+            }
+          }),
+        ),
+        ...drop.map((id) => byId.get(id)!.prepareDestroyPermanently()),
+      ]);
+    },
+    10000,
+    'outbox:coalesce',
+  );
+}
+
+const PATCHED_FIELDS = ['title', 'description', 'duedate', 'startdate', 'doneAt', 'color'] as const;
+
+async function showServerValues(
+  db: Database,
+  cardId: string,
+  fields: readonly string[],
+  serverValues: Record<string, unknown>,
+  known: ReadonlyMap<string, OutboxEntry>,
+): Promise<void> {
+  await safeWrite(
+    db,
+    async () => {
+      const entries = await db.get<OutboxEntry>('outbox').query(Q.where('entity_id', cardId)).fetch();
+      if (entries.some((entry) => !known.has(entry.id))) return;
+      const card = await db.get<Card>('cards').find(cardId).catch(() => null);
+      await card?.update((row: any) => {
+        for (const field of PATCHED_FIELDS) if (fields.includes(field)) row[field] = serverValues[field];
+      });
+    },
+    10000,
+    'outbox:conflictShow',
+  );
+}
+
 const inFlight = new Map<string, Promise<void>>();
 const rerun = new Set<string>();
 
@@ -114,10 +178,7 @@ async function drainOnce({ db, account, now, onConflict }: DrainParams): Promise
   const sendable = new Map<string, Intent>();
   for (const group of groups.values()) {
     const { send, drop } = coalesceIntents(group);
-    for (const id of drop) {
-      const row = byId.get(id);
-      if (row) await safeWrite(db, () => row.destroyPermanently(), 10000, 'outbox:coalesce');
-    }
+    if (drop.length > 0) await storeMerged(db, group, send, drop, byId);
     for (const entry of send) sendable.set(entry.id, entry.intent);
   }
 
@@ -133,17 +194,11 @@ async function drainOnce({ db, account, now, onConflict }: DrainParams): Promise
       continue;
     }
 
-    let serverValues: Record<string, unknown> = {};
-    try {
-      const parsed = JSON.parse(row.serverValuesJson);
-      if (parsed && typeof parsed === 'object') serverValues = parsed as Record<string, unknown>;
-    } catch {
-      serverValues = {};
-    }
-
+    const serverValues = serverValuesIn(row);
     const resolved = resolveConflict(intent, serverValues);
     if (resolved.conflictedFields.length > 0 && intent.kind === 'patchCard') {
       onConflict?.({ cardId: intent.cardId, fields: resolved.conflictedFields });
+      await showServerValues(db, intent.cardId, resolved.conflictedFields, serverValues, byId);
     }
     if (resolved.intent === null) {
       await safeWrite(db, () => row.destroyPermanently(), 10000, 'outbox:conflictDrop');

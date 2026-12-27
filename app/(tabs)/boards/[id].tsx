@@ -95,8 +95,8 @@ export default function BoardScreen() {
     [cards, stacks, relations, filters],
   );
   const options = useMemo(
-    () => facetOptions(stacks, relations, (preset) => t(`search.date.${preset}`)),
-    [stacks, relations, t],
+    () => facetOptions(stacks, cards, relations, (preset) => t(`search.date.${preset}`)),
+    [stacks, cards, relations, t],
   );
   const filtered = hasFilters(filters);
 

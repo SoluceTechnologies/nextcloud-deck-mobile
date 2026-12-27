@@ -1,4 +1,6 @@
-import { Text } from 'react-native';
+import { useRef } from 'react';
+import { ScrollView, Text } from 'react-native';
+import * as Reanimated from 'react-native-reanimated';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import { GanttView } from '@/features/board/gantt/GanttView';
@@ -62,4 +64,36 @@ it('changes the time scale', () => {
 it('shows the empty state without any dated card', () => {
   renderGantt({ cards: [] });
   expect(screen.getByText('empty')).toBeTruthy();
+});
+
+it('shows a card renamed or done elsewhere, though its record is the same object', () => {
+  jest.spyOn(Reanimated, 'useSharedValue').mockImplementation((initial: any) => useRef({ value: initial } as any).current);
+  const live = { ...card };
+  const props = {
+    stacks: [{ id: 's1', title: 'To do' }], assigneesByCard: new Map(), scale: 'week' as const, viewport: 402, wide: false,
+    bottomInset: 0, empty: <Text>empty</Text>, onScaleChange: jest.fn(), onOpenCard: jest.fn(), onMoveDates: jest.fn(),
+  };
+  const { rerender } = render(<GanttView {...props} cards={[live]} />, { wrapper: ThemeWrapper });
+  live.title = 'Renamed';
+  rerender(<GanttView {...props} cards={[live]} />);
+  expect(screen.getByText('Renamed')).toBeTruthy();
+});
+
+it('comes back to the same dates once a filter without result is removed', () => {
+  const scrollTo = jest.spyOn(ScrollView.prototype as any, 'scrollTo').mockImplementation(() => undefined);
+  jest.useFakeTimers();
+  const props = {
+    stacks: [{ id: 's1', title: 'To do' }], assigneesByCard: new Map(), scale: 'week' as const, viewport: 402, wide: false,
+    bottomInset: 0, empty: <Text>empty</Text>, onScaleChange: jest.fn(), onOpenCard: jest.fn(),
+  };
+  const { rerender } = render(<GanttView {...props} cards={[card]} />, { wrapper: ThemeWrapper });
+  jest.runAllTimers();
+  rerender(<GanttView {...props} cards={[]} />);
+  jest.runAllTimers();
+  const before = scrollTo.mock.calls.length;
+  rerender(<GanttView {...props} cards={[card]} />);
+  jest.runAllTimers();
+  jest.useRealTimers();
+  expect(scrollTo.mock.calls.length).toBe(before + 1);
+  scrollTo.mockRestore();
 });

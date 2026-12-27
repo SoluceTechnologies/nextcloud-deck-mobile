@@ -1,4 +1,4 @@
-import type { Database } from '@nozbe/watermelondb';
+import { Q, type Database } from '@nozbe/watermelondb';
 
 import type Board from '@/database/models/Board';
 
@@ -20,12 +20,12 @@ export async function resolveStartHref(
   target: StartTarget | null,
 ): Promise<string> {
   if (!target) return TODAY_HREF;
-  try {
-    const board = await db.get<Board>('boards').find(target.boardId);
-    if (board.accountId !== accountId || board.archived) return TODAY_HREF;
-  } catch {
-    return TODAY_HREF;
-  }
+  const found = await db
+    .get<Board>('boards')
+    .query(Q.where('id', target.boardId), Q.where('account_id', accountId), Q.where('archived', false))
+    .fetch()
+    .catch(() => []);
+  if (found.length === 0) return TODAY_HREF;
   const stack = target.stackId ? `?stack=${encodeURIComponent(target.stackId)}` : '';
   return `/(tabs)/boards/${target.boardId}${stack}`;
 }

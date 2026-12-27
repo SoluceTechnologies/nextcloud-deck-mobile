@@ -42,13 +42,19 @@ function entryRow(id: string, intent: Intent, over: Record<string, unknown> = {}
     row.destroyed = true;
   });
   row.update = jest.fn(async (writer: (r: any) => void) => writer(row));
+  row.prepareUpdate = (writer: (r: any) => void) => () => writer(row);
+  row.prepareDestroyPermanently = () => () => {
+    row.destroyed = true;
+  };
   Object.assign(row, over);
   return row;
 }
 
-function makeDb(rows: any[]) {
+function makeDb(rows: any[], card?: any) {
   return {
+    batch: jest.fn(async (ops: (() => void)[]) => ops.forEach((op) => op())),
     get: jest.fn(() => ({
+      find: jest.fn(async () => card),
       query: jest.fn(() => ({ fetch: jest.fn(async () => rows.filter((r) => !r.destroyed)) })),
     })),
     write: jest.fn(async (fn: any) => fn()),
@@ -384,6 +390,58 @@ describe('drainOutbox', () => {
     await drainOutbox({ db: makeDb([row]), account });
 
     expect(mockExecute).toHaveBeenCalledTimes(1);
+    expect(row.destroyed).toBe(true);
+  });
+});
+
+describe('edits merged into one request', () => {
+  const patch = (field: string, base: unknown): Intent =>
+    ({ kind: 'patchCard', cardId: 'c1', fields: [field], base: { [field]: base } }) as Intent;
+
+  it('keeps every field of a refused edit, with what the server said about each', async () => {
+    const title = entryRow('1', patch('title', 'a'), { state: 'failed', serverValuesJson: JSON.stringify({ title: 'a' }) });
+    const color = entryRow('2', patch('color', null));
+    mockExecute.mockRejectedValue(new HttpError(403, 'Forbidden'));
+
+    await drainOutbox({ db: makeDb([title, color]), account });
+
+    expect(title.destroyed).toBe(true);
+    expect(color.state).toBe('failed');
+    expect(JSON.parse(color.payloadJson).fields).toEqual(['title', 'color']);
+    expect(JSON.parse(color.payloadJson).base).toEqual({ title: 'a', color: null });
+    expect(JSON.parse(color.serverValuesJson)).toEqual({ title: 'a' });
+  });
+
+  it('still reports a conflict recorded on an older edit', async () => {
+    const title = entryRow('1', patch('title', 'a'), { state: 'failed', serverValuesJson: JSON.stringify({ title: 'theirs' }) });
+    const color = entryRow('2', patch('color', null));
+    const onConflict = jest.fn();
+    mockExecute.mockResolvedValue(undefined);
+
+    await drainOutbox({ db: makeDb([title, color], entryRow('9', patch('title', 'a'))), account, onConflict });
+
+    expect(onConflict).toHaveBeenCalledWith({ cardId: 'c1', fields: ['title'] });
+    expect(mockExecute.mock.calls[0][1]).toMatchObject({ fields: ['color'] });
+  });
+
+  it('sends the edited text of a comment again after a failure', async () => {
+    const create = entryRow('1', { kind: 'createComment', commentId: 'm1', cardId: 'c1', message: 'first', parentRemoteId: null } as any, { entityId: 'm1' });
+    const edit = entryRow('2', { kind: 'updateComment', commentId: 'm1', cardId: 'c1', message: 'edited' } as any, { entityId: 'm1' });
+    mockExecute.mockRejectedValueOnce(new HttpError(500, 'Oops'));
+
+    await drainOutbox({ db: makeDb([create, edit]), account });
+
+    expect(JSON.parse(create.payloadJson).message).toBe('edited');
+  });
+
+  it('shows the server value once an edit lost its conflict', async () => {
+    const card = entryRow('9', patch('title', 'a'), { title: 'mine', color: '111111' });
+    const row = entryRow('1', patch('title', 'a'), { serverValuesJson: JSON.stringify({ title: 'theirs' }) });
+
+    await drainOutbox({ db: makeDb([row], card), account });
+
+    expect(card.title).toBe('theirs');
+    expect(card.color).toBe('111111');
     expect(row.destroyed).toBe(true);
   });
 });

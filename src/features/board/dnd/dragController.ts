@@ -48,10 +48,11 @@ export function listShift(
 
   const step = dragged.height + gap;
   const others = section.tiles.filter((tile) => tile.cardId !== draggedId);
-  const last = others[others.length - 1];
+  const next = others[target.index];
+  const previous = others[target.index - 1];
   let slotY = section.headerBottom ?? 0;
-  if (target.index < others.length) slotY = others[target.index].y;
-  else if (last) slotY = last.y + last.height + gap;
+  if (next && Number.isFinite(next.y)) slotY = next.y;
+  else if (previous && Number.isFinite(previous.y)) slotY = previous.y + previous.height + gap;
   if (Math.abs(slotY - dragged.y - step) < SUB_PIXEL) slotY = dragged.y;
 
   if (isDragged) return slotY > dragged.y ? slotY - step - dragged.y : slotY - dragged.y;

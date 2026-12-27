@@ -25,6 +25,9 @@ const LONG_PRESS_MS = 250;
 
 export type GanttRowProps = {
   card: Card;
+  title: string;
+  duedate: number | null;
+  doneAt: number | null;
   startDay: number;
   days: number;
   origin: number;
@@ -40,16 +43,17 @@ export type GanttRowProps = {
 };
 
 function GanttRowImpl({
-  card, startDay, days, origin, pxPerDay, color, people, viewport, scrollX, scrollRef, onOpen, onReveal, onMoveDates,
+  card, title, duedate, doneAt, startDay, days, origin, pxPerDay, color, people, viewport, scrollX, scrollRef,
+  onOpen, onReveal, onMoveDates,
 }: GanttRowProps) {
   const { colors } = useTheme();
   const { t } = useTranslation();
   const x = startDay * pxPerDay;
   const width = Math.max(days * pxPerDay, MIN_BAR_WIDTH);
   const editable = onMoveDates !== undefined;
-  const resizable = editable && Boolean(card.duedate) && width >= MIN_WIDTH_FOR_HANDLE;
-  const done = Boolean(card.doneAt);
-  const overdue = dueStateOf(card.duedate ?? null, card.doneAt ?? null, Date.now()).kind === 'overdue';
+  const resizable = editable && Boolean(duedate) && width >= MIN_WIDTH_FOR_HANDLE;
+  const done = Boolean(doneAt);
+  const overdue = dueStateOf(duedate, doneAt, Date.now()).kind === 'overdue';
 
   const moveX = useSharedValue(0);
   const growX = useSharedValue(0);
@@ -168,7 +172,7 @@ function GanttRowImpl({
           <Pressable
             testID={`gantt-bar-${card.id}`}
             accessibilityRole="button"
-            accessibilityLabel={`${card.title}, ${dayjs(origin).add(startDay, 'day').format('LL')} – ${dayjs(origin).add(startDay + days - 1, 'day').format('LL')}`}
+            accessibilityLabel={`${title}, ${dayjs(origin).add(startDay, 'day').format('LL')} – ${dayjs(origin).add(startDay + days - 1, 'day').format('LL')}`}
             accessibilityActions={
               editable
                 ? [
@@ -214,7 +218,7 @@ function GanttRowImpl({
             color={preview !== null ? 'primary' : overdue ? 'danger' : 'text'}
             style={[styles.title, done && preview === null && styles.titleDone]}
           >
-            {preview ?? card.title}
+            {preview ?? title}
           </Typography>
           {preview === null && people.length > 0 ? (
             <View style={styles.people}>

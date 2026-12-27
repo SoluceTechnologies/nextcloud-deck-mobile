@@ -60,10 +60,12 @@ export function GanttView({
     scrollRef.current?.scrollTo({ x: Math.max(0, x), animated });
   }, []);
 
+  const hasRows = rows.length > 0;
   useEffect(() => {
+    if (!hasRows) return undefined;
     const id = requestAnimationFrame(() => scrollTo(daysBetween(origin, firstDateRef.current) * pxPerDay, false));
     return () => cancelAnimationFrame(id);
-  }, [origin, pxPerDay, scrollTo]);
+  }, [hasRows, origin, pxPerDay, scrollTo]);
 
   const reportDay = useCallback(
     (day: number) => {
@@ -91,6 +93,9 @@ export function GanttView({
     ({ item }: { item: GanttRowData<Card> }) => (
       <GanttRow
         card={item.card}
+        title={item.card.title}
+        duedate={item.card.duedate ?? null}
+        doneAt={item.card.doneAt ?? null}
         startDay={item.startDay}
         days={item.days}
         origin={origin}
@@ -108,7 +113,7 @@ export function GanttView({
     [assigneesByCard, colorByStack, colors.primary, onMoveDates, onOpenCard, origin, pxPerDay, reveal, scrollX, viewport],
   );
 
-  if (rows.length === 0) return empty;
+  if (!hasRows) return empty;
 
   const from = dayjs(firstDate);
   const to = from.add(Math.round(viewport / pxPerDay) - 1, 'day');

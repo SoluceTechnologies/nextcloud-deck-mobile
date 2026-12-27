@@ -1,14 +1,6 @@
 import { resolveStartHref, startTargetOf, TODAY_HREF } from '@/features/start/startScreen';
 
-const db = (board?: object) =>
-  ({
-    get: () => ({
-      find: async () => {
-        if (!board) throw new Error('not found');
-        return board;
-      },
-    }),
-  }) as any;
+const db = (...boards: object[]) => ({ get: () => ({ query: () => ({ fetch: async () => boards }) }) }) as any;
 
 describe('startTargetOf', () => {
   it('starts on Today unless something else was chosen', () => {
@@ -30,11 +22,14 @@ describe('resolveStartHref', () => {
     expect(await resolveStartHref(db({ accountId: 'a1', archived: false }), 'a1', target)).toBe('/(tabs)/boards/b1?stack=s1');
   });
 
-  it.each([
-    ['was deleted', undefined],
-    ['was archived', { accountId: 'a1', archived: true }],
-    ['belongs to another account', { accountId: 'a2', archived: false }],
-  ])('falls back to Today when the board %s', async (_reason, board) => {
-    expect(await resolveStartHref(db(board), 'a1', target)).toBe(TODAY_HREF);
+  it('falls back to Today when the board is gone, archived or from another account', async () => {
+    expect(await resolveStartHref(db(), 'a1', target)).toBe(TODAY_HREF);
+  });
+
+  it('never looks a board up by id alone, which would find a deleted one', async () => {
+    const find = jest.fn(async () => ({ accountId: 'a1', archived: false }));
+    const deleted = { get: () => ({ find, query: () => ({ fetch: async () => [] }) }) } as any;
+    expect(await resolveStartHref(deleted, 'a1', target)).toBe(TODAY_HREF);
+    expect(find).not.toHaveBeenCalled();
   });
 });
