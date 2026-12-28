@@ -1,6 +1,6 @@
 import type { CardRemoteRef } from '@/sync/outbox/types';
 import { httpErrorFrom } from '@/services/shared/errors';
-import { trustedUpload } from '@/services/shared/trustedFetch';
+import { trustedDownload, trustedUpload } from '@/services/shared/trustedFetch';
 import { deckHeaders, deckRequest, deckRestUrl, type DeckAccount } from './client';
 import { normalizeAttachment } from './normalize';
 import type { DeckAttachment } from './types';
@@ -39,10 +39,30 @@ export async function uploadAttachment(
   return normalizeAttachment(await res.json());
 }
 
-export function attachmentDownloadUrl(
+type RemoteAttachment = Pick<DeckAttachment, 'attachmentType' | 'remoteId'>;
+
+function attachmentPath(ref: CardRemoteRef, a: RemoteAttachment): string {
+  return `${attachmentsPath(ref)}/${a.attachmentType}/${a.remoteId}`;
+}
+
+export async function downloadAttachment(
   account: DeckAccount,
   ref: CardRemoteRef,
-  a: Pick<DeckAttachment, 'attachmentType' | 'remoteId'>,
-): string {
-  return deckRestUrl(account.baseUrl, `${attachmentsPath(ref)}/${a.attachmentType}/${a.remoteId}`);
+  a: RemoteAttachment,
+  fileUri: string,
+): Promise<void> {
+  const { Authorization } = deckHeaders(account);
+  const res = await trustedDownload(deckRestUrl(account.baseUrl, attachmentPath(ref, a)), {
+    headers: { Authorization, 'OCS-APIRequest': 'true' },
+    fileUri,
+  });
+  if (!res.ok) throw httpErrorFrom(res, 'downloadAttachment');
+}
+
+export async function deleteAttachment(
+  account: DeckAccount,
+  ref: CardRemoteRef,
+  a: RemoteAttachment,
+): Promise<void> {
+  await deckRequest(account, { path: attachmentPath(ref, a), method: 'DELETE', context: 'deleteAttachment' });
 }

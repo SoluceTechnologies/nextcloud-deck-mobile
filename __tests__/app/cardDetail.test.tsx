@@ -5,10 +5,13 @@ import { ThemeWrapper } from '../helpers/theme';
 import { useAccountStore } from '../../src/stores/accountStore';
 import { DECK_PALETTE } from '../../src/features/board/palette';
 import CardDetailScreen from '../../app/card/[id]';
-import { trustedFetch } from '../../src/services/shared/trustedFetch';
-import { MAX_PREVIEW_BYTES } from '../../src/features/card/hooks/useAttachmentPreview';
 
-jest.mock('../../src/services/shared/trustedFetch', () => ({ trustedFetch: jest.fn() }));
+jest.mock('../../src/services/deck/attachments', () => ({
+  downloadAttachment: jest.fn(async () => undefined),
+  deleteAttachment: jest.fn(async () => undefined),
+}));
+jest.mock('../../src/database/DatabaseProvider', () => ({ useDatabase: () => ({ batch: jest.fn(async () => undefined) }) }));
+jest.mock('../../src/database/utils/safeTransaction', () => ({ safeWrite: (_db: unknown, work: () => unknown) => work() }));
 
 let mockOnTaskListItemPress: ((e: { index: number; checked: boolean; text: string }) => void) | null = null;
 
@@ -56,7 +59,7 @@ jest.mock('../../src/database/hooks/useCardDetail', () => ({
 }));
 
 jest.mock('../../src/features/card/hooks/useCardDetailSync', () => ({
-  useCardDetailSync: jest.fn(() => ({ hasMore: false, loadMore: jest.fn(), loading: false })),
+  useCardDetailSync: jest.fn(() => ({ hasMore: false, loadMore: jest.fn(), refresh: jest.fn(), loading: false })),
 }));
 
 jest.mock('../../src/hooks/useAccounts', () => ({
@@ -105,7 +108,7 @@ jest.mock('expo-router', () => {
 
 function mockCard(over: any = {}) {
   const { useCard } = require('../../src/database/hooks/useCard');
-  (useCard as jest.Mock).mockReturnValue({
+  const card = {
     id: 'c1',
     boardId: 'b1',
     stackId: 's1',
@@ -118,7 +121,9 @@ function mockCard(over: any = {}) {
     description: '',
     archived: false,
     ...over,
-  });
+  };
+  (useCard as jest.Mock).mockReturnValue(card);
+  return card;
 }
 
 function requireCardActionsMock() {
@@ -415,6 +420,7 @@ function mockAttachment(over: Record<string, unknown> = {}) {
       size: 20480,
       createdAt: 1000,
       createdBy: 'alice',
+      prepareDestroyPermanently: () => 'destroyed',
       ...over,
     },
   ]);
@@ -428,54 +434,65 @@ function mockAttachment(over: Record<string, unknown> = {}) {
   });
 }
 
-it('previews an image attachment in the app rather than handing it to the OS', async () => {
-  mockAttachment({ fileName: 'shot.png', mime: 'image/png', size: 2048 });
-  const openURLSpy = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
-  (trustedFetch as jest.Mock).mockResolvedValue({
-    ok: true,
-    status: 200,
-    headers: { get: () => 'image/png' },
-    base64: async () => 'QUJD',
+describe('opening and removing an attachment', () => {
+  const { downloadAttachment, deleteAttachment } = jest.requireMock('../../src/services/deck/attachments');
+  const Sharing = jest.requireMock('expo-sharing');
+  const { Alert } = jest.requireActual('react-native');
+
+  it('shows an image, whatever its size, from the downloaded file', async () => {
+    mockAttachment({ fileName: 'shot.png', mime: 'image/png', size: 200 * 1024 * 1024 });
+    renderScreen();
+    fireEvent.press(screen.getByText('shot.png'));
+    expect(await screen.findByTestId('preview-image')).toHaveProp('source', { uri: expect.stringMatching(/^file:.*shot\.png$/) });
   });
 
-  renderScreen();
-  fireEvent.press(screen.getByText('shot.png'));
+  it('shows a PDF in the app on iOS', async () => {
+    mockAttachment();
+    renderScreen();
+    fireEvent.press(screen.getByText('contract.pdf'));
+    expect(await screen.findByTestId('preview-document')).toHaveProp('source', { uri: expect.stringMatching(/contract\.pdf$/) });
+  });
 
-  expect(openURLSpy).not.toHaveBeenCalled();
-  const image = await screen.findByTestId('preview-image');
-  expect(image).toHaveProp('source', { uri: 'data:image/png;base64,QUJD' });
-  expect(trustedFetch).toHaveBeenCalledWith(
-    expect.stringContaining('/attachments/deck_file/3'),
-    expect.objectContaining({ headers: { Authorization: expect.stringContaining('Basic ') } }),
+  it('downloads a file it cannot show, then hands the local copy to the system', async () => {
+    mockAttachment({ fileName: 'backup.zip', mime: 'application/zip' });
+    renderScreen();
+    fireEvent.press(screen.getByText('backup.zip'));
+    expect(downloadAttachment).not.toHaveBeenCalled();
+
+    await act(async () => fireEvent.press(screen.getByTestId('preview-open-externally')));
+    expect(Sharing.shareAsync).toHaveBeenCalledWith(expect.stringMatching(/^file:.*backup\.zip$/), expect.anything());
+  });
+
+  it('says why a file could not be opened', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    mockAttachment({ fileName: 'backup.zip', mime: 'application/zip' });
+    downloadAttachment.mockRejectedValueOnce(new Error('Network request failed'));
+    renderScreen();
+    fireEvent.press(screen.getByText('backup.zip'));
+    await act(async () => fireEvent.press(screen.getByTestId('preview-open-externally')));
+    expect(alert).toHaveBeenCalledWith('card.preview.failed', expect.any(String));
+    alert.mockRestore();
+  });
+
+  it.each([['file', 'card.removeFile.keeps'], ['deck_file', 'card.removeFile.deletes']])(
+    'asks before removing a %s, and says what happens to it',
+    async (attachmentType, message) => {
+      const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+      mockAttachment({ attachmentType });
+      const card: any = mockCard({ attachmentCount: 1 });
+      card.prepareUpdate = (write: (row: any) => void) => write(card);
+      renderScreen();
+      fireEvent.press(screen.getByLabelText('common.remove: contract.pdf'));
+      expect(alert.mock.calls[0].slice(0, 2)).toEqual(['card.removeFile.title', message]);
+      expect(deleteAttachment).not.toHaveBeenCalled();
+
+      await act(async () => (alert.mock.calls[0][2] as any[])[1].onPress());
+      expect(deleteAttachment).toHaveBeenCalledWith(expect.anything(), expect.anything(), expect.objectContaining({ fileName: 'contract.pdf' }));
+      expect(alert).toHaveBeenCalledTimes(1);
+      expect(card.attachmentCount).toBe(0);
+      alert.mockRestore();
+    },
   );
-
-  openURLSpy.mockRestore();
-});
-
-it('offers the system handler for a file it cannot draw', () => {
-  mockAttachment();
-  const openURLSpy = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
-
-  renderScreen();
-  fireEvent.press(screen.getByText('contract.pdf'));
-
-  expect(screen.getByTestId('preview-fallback')).toBeTruthy();
-  expect(trustedFetch).not.toHaveBeenCalled();
-
-  fireEvent.press(screen.getByTestId('preview-open-externally'));
-  expect(openURLSpy).toHaveBeenCalledWith(expect.stringContaining('/attachments/deck_file/3'));
-
-  openURLSpy.mockRestore();
-});
-
-it('declines to preview a file over the size cap', () => {
-  mockAttachment({ fileName: 'huge.png', mime: 'image/png', size: MAX_PREVIEW_BYTES + 1 });
-
-  renderScreen();
-  fireEvent.press(screen.getByText('huge.png'));
-
-  expect(screen.getByTestId('preview-fallback')).toBeTruthy();
-  expect(trustedFetch).not.toHaveBeenCalled();
 });
 
 describe('the details block', () => {

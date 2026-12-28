@@ -41,6 +41,18 @@ public class TlsTrustModule: Module {
       self.send(req, url: url, uploadFile: nil, promise: promise)
     }
 
+    AsyncFunction("download") { (params: [String: Any], promise: Promise) in
+      guard let urlStr = params["url"] as? String, let url = URL(string: urlStr),
+            let fileUri = params["fileUri"] as? String, let target = URL(string: fileUri), target.isFileURL else {
+        promise.reject("REQUEST_FAILED", "invalid url")
+        return
+      }
+      var req = URLRequest(url: url)
+      req.timeoutInterval = ((params["timeoutMs"] as? Double) ?? 300000) / 1000.0
+      for (key, value) in (params["headers"] as? [String: String]) ?? [:] { req.setValue(value, forHTTPHeaderField: key) }
+      self.send(req, url: url, saveTo: target, promise: promise)
+    }
+
     AsyncFunction("upload") { (params: [String: Any], promise: Promise) in
       guard let urlStr = params["url"] as? String, let url = URL(string: urlStr),
             let fileUri = params["fileUri"] as? String, let source = URL(string: fileUri), source.isFileURL else {
@@ -73,7 +85,7 @@ public class TlsTrustModule: Module {
     }
   }
 
-  private func send(_ req: URLRequest, url: URL, uploadFile: URL?, promise: Promise) {
+  private func send(_ req: URLRequest, url: URL, uploadFile: URL? = nil, saveTo: URL? = nil, promise: Promise) {
     let hostKey = self.hostKey(url)
     let pinned = self.pinsQueue.sync { self.pins[hostKey] ?? [] }
     let delegate = TrustDelegate(pinned: pinned)
@@ -116,7 +128,21 @@ public class TlsTrustModule: Module {
         "bodyBase64": (data ?? Data()).base64EncodedString(),
       ])
     }
-    if let uploadFile {
+    if let saveTo {
+      session.downloadTask(with: req) { file, response, error in
+        guard let file, let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
+          completion(nil, response, error)
+          return
+        }
+        do {
+          try? FileManager.default.removeItem(at: saveTo)
+          try FileManager.default.moveItem(at: file, to: saveTo)
+          completion(nil, response, nil)
+        } catch {
+          completion(nil, response, error)
+        }
+      }.resume()
+    } else if let uploadFile {
       session.uploadTask(with: req, fromFile: uploadFile, completionHandler: completion).resume()
     } else {
       session.dataTask(with: req, completionHandler: completion).resume()

@@ -268,7 +268,6 @@
     "noFiles": "ファイルなし",
     "preview": {
       "unsupported": "このファイルはアプリ内でプレビューできません。",
-      "tooLarge": "このファイルはサイズが大きすぎるためプレビューできません。",
       "failed": "このファイルを読み込めませんでした。",
       "openExternally": "外部アプリで開く"
     },
@@ -350,7 +349,13 @@
     "documents": "ファイル",
     "addFiles": "ファイルを追加",
     "editDescription": "説明を編集",
-    "addAttachment": "追加"
+    "addAttachment": "追加",
+    "removeFile": {
+      "title": "このファイルを削除しますか？",
+      "keeps": "「{{name}}」は全員のカードから外れます。ファイルはNextcloud Filesに残ります。",
+      "deletes": "「{{name}}」は全員に対して削除されます。",
+      "failed": "ファイルを削除できませんでした"
+    }
   },
   "board": {
     "addCard": "カードを追加",

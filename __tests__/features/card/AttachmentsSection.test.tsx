@@ -156,3 +156,15 @@ describe('adding files', () => {
     expect(onDismissUpload).toHaveBeenCalledWith('u2');
   });
 });
+
+it('removes a file from its row, and never offers it on a read-only board', () => {
+  const onRemove = jest.fn();
+  const onOpen = jest.fn();
+  const { rerender } = renderSection({ attachments: [pdf, image], onOpen, onRemove });
+  fireEvent.press(screen.getByLabelText('common.remove: photo.jpg'));
+  expect(onRemove).toHaveBeenCalledWith(image);
+  expect(onOpen).not.toHaveBeenCalled();
+
+  rerender(<AttachmentsSection attachments={[pdf]} onOpen={onOpen} />);
+  expect(screen.queryByLabelText('common.remove: contract.pdf')).toBeNull();
+});

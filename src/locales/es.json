@@ -268,7 +268,6 @@
     "noFiles": "Sin archivos",
     "preview": {
       "unsupported": "Este archivo no se puede previsualizar en la aplicación.",
-      "tooLarge": "Este archivo es demasiado grande para previsualizarlo aquí.",
       "failed": "No se pudo cargar este archivo.",
       "openExternally": "Abrir fuera de la aplicación"
     },
@@ -350,7 +349,13 @@
     "documents": "Archivos",
     "addFiles": "Añadir archivos",
     "editDescription": "Editar la descripción",
-    "addAttachment": "Añadir"
+    "addAttachment": "Añadir",
+    "removeFile": {
+      "title": "¿Quitar este archivo?",
+      "keeps": "«{{name}}» se quitará de la tarjeta para todos. El archivo seguirá en Nextcloud Files.",
+      "deletes": "«{{name}}» se eliminará para todos.",
+      "failed": "No se pudo quitar el archivo"
+    }
   },
   "board": {
     "addCard": "Añadir una tarjeta",

@@ -1,7 +1,8 @@
 import {
   fetchAttachments,
   normalizeAttachment,
-  attachmentDownloadUrl,
+  deleteAttachment,
+  downloadAttachment,
   uploadAttachment,
 } from '../../../src/services/deck/attachments';
 import { utf8ToBase64 } from '../../../src/services/shared/base64';
@@ -67,13 +68,27 @@ it('returns null on 304 and on a body-less 200', async () => {
   await expect(fetchAttachments(account, ref)).resolves.toBeNull();
 });
 
-it('builds a download url with the type segment before the id', () => {
-  const url = attachmentDownloadUrl(
-    account,
-    { boardRemoteId: '1', stackRemoteId: '2', cardRemoteId: '42' },
-    { remoteId: '3', attachmentType: 'deck_file' } as never,
-  );
-  expect(url).toContain('/boards/1/stacks/2/cards/42/attachments/deck_file/3');
+it('downloads straight to a file, with the account credentials', async () => {
+  const download = TlsTrust.download as jest.Mock;
+  download.mockResolvedValue({ type: 'response', status: 200, headers: {}, bodyBase64: '' });
+
+  await downloadAttachment(account, ref, { remoteId: '3', attachmentType: 'deck_file' }, 'file:///cache/a.pdf');
+
+  expect(download).toHaveBeenCalledWith(expect.objectContaining({
+    url: 'https://cloud.example.com/index.php/apps/deck/api/v1.1/boards/1/stacks/2/cards/42/attachments/deck_file/3',
+    fileUri: 'file:///cache/a.pdf',
+    headers: expect.objectContaining({ Authorization: expect.stringContaining('Basic ') }),
+  }));
+
+  download.mockResolvedValue({ type: 'response', status: 404, headers: {}, bodyBase64: '' });
+  await expect(downloadAttachment(account, ref, { remoteId: '3', attachmentType: 'file' }, 'file:///cache/a.pdf')).rejects.toMatchObject({ status: 404 });
+});
+
+it('deletes with the type segment before the id', async () => {
+  mockFetch.mockResolvedValue(ok({}));
+  await deleteAttachment(account, ref, { remoteId: '3', attachmentType: 'file' });
+  expect(mockFetch.mock.calls[0][0]).toMatch(/\/cards\/42\/attachments\/file\/3$/);
+  expect(mockFetch.mock.calls[0][1].method).toBe('DELETE');
 });
 
 it('defaults an unknown mime rather than emitting undefined', () => {

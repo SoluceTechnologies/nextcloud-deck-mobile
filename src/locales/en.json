@@ -268,7 +268,6 @@
     "noFiles": "No files",
     "preview": {
       "unsupported": "This file cannot be previewed in the app.",
-      "tooLarge": "This file is too large to preview here.",
       "failed": "Could not load this file.",
       "openExternally": "Open outside the app"
     },
@@ -350,7 +349,13 @@
     "documents": "Files",
     "addFiles": "Add files",
     "editDescription": "Edit description",
-    "addAttachment": "Add"
+    "addAttachment": "Add",
+    "removeFile": {
+      "title": "Remove this file?",
+      "keeps": "\"{{name}}\" will be removed from the card for everyone. The file stays in Nextcloud Files.",
+      "deletes": "\"{{name}}\" will be deleted for everyone.",
+      "failed": "Could not remove the file"
+    }
   },
   "board": {
     "addCard": "Add a card",
