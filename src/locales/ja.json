@@ -13,7 +13,9 @@
     "errorServer": "サーバーが一時的に利用できません。しばらくしてからもう一度お試しください。",
     "errorRateLimited": "リクエストが多すぎます。しばらく待ってからもう一度お試しください。",
     "errorRateLimitedRetry": "リクエストが多すぎます。{{seconds}}秒後にもう一度お試しください。",
-    "back": "戻る"
+    "back": "戻る",
+    "errorRejected": "サーバーがこの変更を拒否しました。",
+    "errorTooLarge": "このファイルはサーバーの上限を超えています。"
   },
   "tabs": {
     "today": "今日",
@@ -25,7 +27,6 @@
     "brand": "Deck",
     "title": "Nextcloud に接続",
     "scanQr": "QR コードをスキャン",
-    "orManual": "または手動で入力",
     "serverUrl": "サーバー URL",
     "username": "ユーザー名",
     "appPassword": "アプリパスワード",
@@ -45,13 +46,16 @@
       "invalidCreds": "認証情報が正しくありません。アプリパスワードを確認してください。",
       "serverNotFound": "このアドレスに Nextcloud サーバーが見つかりません。URL を確認してください（例: https://cloud.example.com）。",
       "connect": "接続できませんでした: {{msg}}",
-      "qrOneTimeExpired": "このワンタイムログインコードはすでに使用済みか、有効期限が切れています。Nextcloud で新しい QR コードを生成して再度スキャンしてください。"
+      "qrOneTimeExpired": "このワンタイムログインコードはすでに使用済みか、有効期限が切れています。Nextcloud で新しい QR コードを生成して再度スキャンしてください。",
+      "alreadyConnected": "このアカウントはすでに追加されています。同期が止まっている場合は、{{location}}で再接続してください。"
     },
     "qrCameraDenied": "カメラへのアクセスが拒否されています。QR コードをスキャンするには端末の設定でカメラを許可してください。",
     "qrOpenSettings": "設定を開く",
     "qrInvalidCode": "有効な Nextcloud ログイン用 QR コードではありません。もう一度スキャンしてください。",
     "qrTryAgain": "再試行",
-    "qrHint": "Nextcloud のダッシュボードを開く → アバターをタップ →「QR コードでログイン」"
+    "qrHint": "Nextcloud のダッシュボードを開く → アバターをタップ →「QR コードでログイン」",
+    "loginBrowser": "ログイン",
+    "useAppPassword": "アプリパスワードを使用"
   },
   "settings": {
     "title": "設定",
@@ -103,9 +107,20 @@
       },
       "connectionLost": "このサーバーへの接続の有効期限が切れました。同期を続けるには再接続してください。",
       "use": "使用",
-      "editOnNextcloud": "Nextcloud で編集"
+      "editOnNextcloud": "Nextcloud で編集",
+      "loginBrowser": "もう一度ログイン"
     },
-    "accountActive": "使用中"
+    "accountActive": "使用中",
+    "start": {
+      "title": "開始画面",
+      "description": "このアカウントでDeckを開いたときに表示する画面です。",
+      "today": "今日",
+      "todayHint": "期限が近いカード",
+      "last": "最後に開いたボード",
+      "lastHint": "直前に開いていたボード",
+      "board": "選んだボード",
+      "boardHint": "ボードとリストを選択"
+    }
   },
   "certTrust": {
     "title": "信頼されていない証明書",
@@ -177,7 +192,8 @@
       "stackId": "リスト",
       "order": "位置",
       "archived": "アーカイブ"
-    }
+    },
+    "retryAll": "すべて再試行"
   },
   "deck": {
     "unavailableTitle": "Deck を利用できません",
@@ -250,7 +266,6 @@
     "clearColor": "色をクリア",
     "files": "ファイル",
     "noFiles": "ファイルなし",
-    "noFilesHint": "写真、ドキュメント、または Nextcloud のファイルを添付します。",
     "preview": {
       "unsupported": "このファイルはアプリ内でプレビューできません。",
       "tooLarge": "このファイルはサイズが大きすぎるためプレビューできません。",
@@ -258,7 +273,7 @@
       "openExternally": "外部アプリで開く"
     },
     "description": "説明",
-    "noDescription": "説明なし",
+    "noDescription": "説明はありません",
     "addDescription": "説明を追加…",
     "rawEditorNotice": "この説明にはリッチエディターで保持できない書式が含まれているため、Markdown テキストとして編集しています。",
     "format": {
@@ -326,7 +341,16 @@
       "createdBy": "作成者",
       "created": "作成日時",
       "modified": "更新日時"
-    }
+    },
+    "readOnly": "閲覧のみ。このボードは表示できますが、変更はできません。",
+    "sendingFile": "送信中…",
+    "addFileOffline": "ファイルを追加するにはインターネットに接続してください。",
+    "addFileUnsynced": "このカードが同期されるとファイルを追加できます。",
+    "photos": "写真",
+    "documents": "ファイル",
+    "addFiles": "ファイルを追加",
+    "editDescription": "説明を編集",
+    "addAttachment": "追加"
   },
   "board": {
     "addCard": "カードを追加",
@@ -348,13 +372,31 @@
       "markAllDone": "すべてのカードを完了にする",
       "archiveAll": "すべてのカードをアーカイブ",
       "archiveAllTitle": "すべてのカードをアーカイブしますか？",
-      "archiveAllMessage": "「{{title}}」内のすべてのカードがアーカイブされ、ボードから非表示になります。",
+      "archiveAllMessage": "「{{title}}」に表示中のカードがアーカイブされ、ボードから非表示になります。",
       "archive": "アーカイブ",
       "delete": "リストを削除",
       "deleteTitle": "このリストを削除しますか？",
       "deleteMessage": "「{{title}}」とその中のすべてのカードが、アクセス権のある全員から削除されます。",
       "cancel": "キャンセル"
-    }
+    },
+    "layout": {
+      "title": "ボードの表示",
+      "list": "リスト",
+      "board": "ボード",
+      "gantt": "ガント",
+      "listHint": "すべてのリストを縦に表示",
+      "boardHint": "リストごとに1列",
+      "ganttHint": "日付のあるカードを時系列で表示"
+    },
+    "searchCards": "このボードを検索",
+    "doneOf": "{{total}}件中{{done}}件完了",
+    "overdue": "期限切れ {{number}}件",
+    "undated": "日付なし · {{number}}",
+    "undatedTitle": "日付のないカード",
+    "noMatch": "一致するカードはありません",
+    "noMatchHint": "フィルターを外してみてください。",
+    "addCardTo": "{{title}}にカードを追加",
+    "actionsFor": "{{title}}の操作"
   },
   "search": {
     "title": "検索",
@@ -433,5 +475,18 @@
   },
   "offline": {
     "banner": "オフライン — 再接続時に変更が同期されます。"
+  },
+  "gantt": {
+    "scale": "時間の単位",
+    "day": "日",
+    "week": "週",
+    "month": "月",
+    "today": "今日",
+    "earlier": "前へ",
+    "later": "次へ",
+    "empty": "日付のあるカードはありません",
+    "emptyHint": "カードに開始日または期限を設定すると、ここに表示されます。",
+    "moveEarlier": "1日前に移動",
+    "moveLater": "1日後に移動"
   }
 }

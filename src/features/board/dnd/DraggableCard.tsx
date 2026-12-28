@@ -11,16 +11,18 @@ import { targetAt, tileShift, type DragTarget } from './dragController';
 
 const LONG_PRESS_MS = 350;
 const ACTIVE_OPACITY = 0.4;
-const SHIFT_MS = 150;
+export const SHIFT_MS = 150;
 
 export type DraggableCardProps = {
   data: CardTileData;
   stackId: string;
   gap: number;
   onPress: () => void;
+  onToggleDone?: () => void;
+  tinted?: boolean;
 };
 
-export function DraggableCard({ data, stackId, gap, onPress }: DraggableCardProps) {
+export function DraggableCard({ data, stackId, gap, onPress, onToggleDone, tinted }: DraggableCardProps) {
   const cardId = data.card.id;
   const viewRef = useRef<View>(null);
   const { activeId, x, y, originX, originY, width, startX, startY, target, frame, setActiveData, onDrop, enabled } =
@@ -89,7 +91,7 @@ export function DraggableCard({ data, stackId, gap, onPress }: DraggableCardProp
   return (
     <GestureDetector gesture={gesture}>
       <Reanimated.View ref={viewRef} style={style}>
-        <CardTile data={data} onPress={onPress} />
+        <CardTile data={data} onPress={onPress} onToggleDone={onToggleDone} tinted={tinted} />
       </Reanimated.View>
     </GestureDetector>
   );

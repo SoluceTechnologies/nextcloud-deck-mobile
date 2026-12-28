@@ -43,7 +43,15 @@ export function StackFormSheet({
       onClose={onClose}
       title={heading ?? t(initial ? 'board.form.renameTitle' : 'board.form.newTitle')}
     >
-      <TextField placeholder={placeholder ?? t('board.listTitle')} value={title} onChangeText={setTitle} />
+      <TextField
+        autoFocus
+        placeholder={placeholder ?? t('board.listTitle')}
+        value={title}
+        onChangeText={setTitle}
+        returnKeyType="done"
+        submitBehavior="submit"
+        onSubmitEditing={handleSubmit}
+      />
       <Button title={t('board.form.save')} onPress={handleSubmit} disabled={!trimmed} />
     </Sheet>
   );

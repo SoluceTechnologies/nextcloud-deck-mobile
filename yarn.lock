@@ -5484,6 +5484,15 @@ __metadata:
   languageName: node
   linkType: hard
 
+"expo-document-picker@npm:~57.0.3":
+  version: 57.0.3
+  resolution: "expo-document-picker@npm:57.0.3"
+  peerDependencies:
+    expo: "*"
+  checksum: 10c0/17ff2d1d7063fd25a3c20961ab1f384d147923cea42c27d4431f1648b0db70d595cde6d5ce614a94ee973a85bec7626572de90131cf05539b4d8978fb16c5ea5
+  languageName: node
+  linkType: hard
+
 "expo-file-system@npm:~57.0.2":
   version: 57.0.2
   resolution: "expo-file-system@npm:57.0.2"
@@ -5524,6 +5533,26 @@ __metadata:
   peerDependencies:
     expo: "*"
   checksum: 10c0/60f69e0b062a48dab9904cd910996049ef5b64c354f532fccc219bc07470ae2592df55b25f0a14d47b6daebd77b3e47d334e04d5fc6b23e53932c1fbed1fa59b
+  languageName: node
+  linkType: hard
+
+"expo-image-loader@npm:~57.0.1":
+  version: 57.0.1
+  resolution: "expo-image-loader@npm:57.0.1"
+  peerDependencies:
+    expo: "*"
+  checksum: 10c0/c68a12901d789bfc395b045305a68a352e05d4b3e4fcbbe382591a5fff5fcd896e81c4cbb082dfaa520c5ac6ee2c3221c3887b0292b7b831e21779bd360936f0
+  languageName: node
+  linkType: hard
+
+"expo-image-picker@npm:~57.0.22":
+  version: 57.0.22
+  resolution: "expo-image-picker@npm:57.0.22"
+  dependencies:
+    expo-image-loader: "npm:~57.0.1"
+  peerDependencies:
+    expo: "*"
+  checksum: 10c0/81067caf93dfafda39c937c73763f65f10013a769e4f436ea810f96adb98c51c70e7b1fe719f9c3030e46f8ba95f9059c0dbb38af5796b5767eccf9a80cec59e
   languageName: node
   linkType: hard
 
@@ -8481,8 +8510,10 @@ __metadata:
     expo-constants: "npm:~57.0.6"
     expo-crypto: "npm:~57.0.1"
     expo-dev-client: "npm:~57.0.9"
+    expo-document-picker: "npm:~57.0.3"
     expo-font: "npm:~57.0.1"
     expo-haptics: "npm:~57.0.1"
+    expo-image-picker: "npm:~57.0.22"
     expo-linking: "npm:~57.0.3"
     expo-localization: "npm:~57.0.1"
     expo-network: "npm:~57.0.1"

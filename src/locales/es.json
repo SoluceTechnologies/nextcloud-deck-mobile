@@ -13,7 +13,9 @@
     "errorServer": "El servidor no está disponible temporalmente. Inténtalo más tarde.",
     "errorRateLimited": "Demasiadas solicitudes. Espera un momento e inténtalo de nuevo.",
     "errorRateLimitedRetry": "Demasiadas solicitudes. Inténtalo de nuevo en {{seconds}} s.",
-    "back": "Atrás"
+    "back": "Atrás",
+    "errorRejected": "El servidor rechazó este cambio.",
+    "errorTooLarge": "Este archivo es demasiado grande para tu servidor."
   },
   "tabs": {
     "today": "Hoy",
@@ -25,7 +27,6 @@
     "brand": "Deck",
     "title": "Conectar con Nextcloud",
     "scanQr": "Escanear código QR",
-    "orManual": "o introducir manualmente",
     "serverUrl": "URL del servidor",
     "username": "Usuario",
     "appPassword": "Contraseña de aplicación",
@@ -45,13 +46,16 @@
       "invalidCreds": "Credenciales no válidas. Comprueba tu contraseña de aplicación.",
       "serverNotFound": "No se encontró ningún servidor Nextcloud en esta dirección. Comprueba la URL, por ejemplo https://cloud.ejemplo.com",
       "connect": "No se pudo conectar: {{msg}}",
-      "qrOneTimeExpired": "Este código de inicio de sesión de un solo uso ya se ha utilizado o ha caducado. Genera un nuevo código QR en Nextcloud y vuelve a escanearlo."
+      "qrOneTimeExpired": "Este código de inicio de sesión de un solo uso ya se ha utilizado o ha caducado. Genera un nuevo código QR en Nextcloud y vuelve a escanearlo.",
+      "alreadyConnected": "Esta cuenta ya está añadida. Si ha dejado de sincronizar, vuelve a conectarla en {{location}}."
     },
     "qrCameraDenied": "Se ha denegado el acceso a la cámara. Actívalo en los ajustes del dispositivo para escanear el código QR.",
     "qrOpenSettings": "Abrir ajustes",
     "qrInvalidCode": "Código QR de inicio de sesión de Nextcloud no válido. Inténtalo de nuevo.",
     "qrTryAgain": "Intentar de nuevo",
-    "qrHint": "Abre tu panel de Nextcloud → toca tu avatar → «Iniciar sesión mediante código QR»"
+    "qrHint": "Abre tu panel de Nextcloud → toca tu avatar → «Iniciar sesión mediante código QR»",
+    "loginBrowser": "Iniciar sesión",
+    "useAppPassword": "Usar una contraseña de aplicación"
   },
   "settings": {
     "title": "Ajustes",
@@ -103,9 +107,20 @@
       },
       "connectionLost": "La conexión con este servidor ha caducado. Vuelve a conectarte para seguir sincronizando.",
       "use": "Usar",
-      "editOnNextcloud": "Editar en Nextcloud"
+      "editOnNextcloud": "Editar en Nextcloud",
+      "loginBrowser": "Volver a iniciar sesión"
     },
-    "accountActive": "Activo"
+    "accountActive": "Activo",
+    "start": {
+      "title": "Pantalla de inicio",
+      "description": "Lo que Deck muestra al abrirse, para esta cuenta.",
+      "today": "Hoy",
+      "todayHint": "Tus tarjetas con vencimiento próximo",
+      "last": "Último tablero",
+      "lastHint": "El último tablero que abriste",
+      "board": "Un tablero a tu elección",
+      "boardHint": "Elige un tablero y una lista"
+    }
   },
   "certTrust": {
     "title": "Certificado no confiable",
@@ -177,7 +192,8 @@
       "stackId": "lista",
       "order": "posición",
       "archived": "archivada"
-    }
+    },
+    "retryAll": "Reintentar todo"
   },
   "deck": {
     "unavailableTitle": "Deck no está disponible",
@@ -250,7 +266,6 @@
     "clearColor": "Quitar color",
     "files": "Archivos",
     "noFiles": "Sin archivos",
-    "noFilesHint": "Adjunta una foto, un documento o un archivo de Nextcloud.",
     "preview": {
       "unsupported": "Este archivo no se puede previsualizar en la aplicación.",
       "tooLarge": "Este archivo es demasiado grande para previsualizarlo aquí.",
@@ -322,11 +337,20 @@
       "otherBoard": "Elegir otro tablero"
     },
     "details": {
-      "title": "DETALLES",
+      "title": "Detalles",
       "createdBy": "Creada por",
       "created": "Creada",
       "modified": "Modificada"
-    }
+    },
+    "readOnly": "Solo lectura. Puedes ver este tablero, pero no modificarlo.",
+    "sendingFile": "Enviando…",
+    "addFileOffline": "Conéctate a internet para añadir un archivo.",
+    "addFileUnsynced": "Podrás añadir archivos cuando esta tarjeta esté sincronizada.",
+    "photos": "Fotos",
+    "documents": "Archivos",
+    "addFiles": "Añadir archivos",
+    "editDescription": "Editar la descripción",
+    "addAttachment": "Añadir"
   },
   "board": {
     "addCard": "Añadir una tarjeta",
@@ -348,13 +372,31 @@
       "markAllDone": "Marcar todas las tarjetas como terminadas",
       "archiveAll": "Archivar todas las tarjetas",
       "archiveAllTitle": "¿Archivar todas las tarjetas?",
-      "archiveAllMessage": "Todas las tarjetas de «{{title}}» se archivarán y se ocultarán del tablero.",
+      "archiveAllMessage": "Las tarjetas mostradas en «{{title}}» se archivarán y se ocultarán del tablero.",
       "archive": "Archivar",
       "delete": "Eliminar lista",
       "deleteTitle": "¿Eliminar esta lista?",
       "deleteMessage": "«{{title}}» y todas sus tarjetas se eliminarán para todas las personas con acceso.",
       "cancel": "Cancelar"
-    }
+    },
+    "layout": {
+      "title": "Diseño del tablero",
+      "list": "Lista",
+      "board": "Tablero",
+      "gantt": "Gantt",
+      "listHint": "Todas las listas, una debajo de otra",
+      "boardHint": "Una columna por lista",
+      "ganttHint": "Tarjetas con fecha en una cronología"
+    },
+    "searchCards": "Buscar en este tablero",
+    "doneOf": "{{done}} de {{total}} hechas",
+    "overdue": "{{number}} con retraso",
+    "undated": "Sin fecha · {{number}}",
+    "undatedTitle": "Tarjetas sin fecha",
+    "noMatch": "No hay tarjetas que coincidan",
+    "noMatchHint": "Prueba a quitar un filtro.",
+    "addCardTo": "Añadir una tarjeta a {{title}}",
+    "actionsFor": "Acciones de {{title}}"
   },
   "search": {
     "title": "Buscar",
@@ -433,5 +475,18 @@
   },
   "offline": {
     "banner": "Sin conexión — los cambios se sincronizarán al reconectar."
+  },
+  "gantt": {
+    "scale": "Escala de tiempo",
+    "day": "Días",
+    "week": "Semanas",
+    "month": "Meses",
+    "today": "Hoy",
+    "earlier": "Antes",
+    "later": "Después",
+    "empty": "No hay tarjetas con fecha",
+    "emptyHint": "Pon una fecha de inicio o de vencimiento a una tarjeta para verla aquí.",
+    "moveEarlier": "Adelantar un día",
+    "moveLater": "Retrasar un día"
   }
 }

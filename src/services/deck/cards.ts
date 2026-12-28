@@ -20,7 +20,6 @@ export type CardWriteState = {
   startdate: number | null;
   doneAt: number | null;
   color: string | null;
-  archived: boolean;
 };
 
 function cardPath(ref: CardRef, suffix = ''): string {
@@ -38,7 +37,6 @@ export function buildCardPutBody(state: CardWriteState): Record<string, unknown>
     startdate: toDeckDate(state.startdate),
     done: toDeckDate(state.doneAt),
     color: denormalizeColor(state.color),
-    archived: state.archived,
   };
 }
 
@@ -164,7 +162,6 @@ export async function unassignUserFromCard(
   });
 }
 
-/** Dependencies and clone are only exposed on the OCS API. */
 export async function addDependentCard(
   account: DeckAccount,
   cardRemoteId: string,

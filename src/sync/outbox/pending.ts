@@ -3,7 +3,7 @@ import { Q, type Database } from '@nozbe/watermelondb';
 import type OutboxEntry from '@/database/models/OutboxEntry';
 import type { CardFieldName } from '@/database/writers';
 
-import { OUTBOX_QUEUED, protectedFieldsOf } from './enqueue';
+import { OUTBOX_FAILED, OUTBOX_QUEUED, protectedFieldsOf } from './enqueue';
 import type { Intent } from './types';
 
 export type PendingEntry = { entry: OutboxEntry; intent: Intent };
@@ -24,7 +24,7 @@ export async function loadPendingCards(db: Database, accountId: string): Promise
     .get<OutboxEntry>('outbox')
     .query(
       Q.where('account_id', accountId),
-      Q.where('state', OUTBOX_QUEUED),
+      Q.where('state', Q.oneOf([OUTBOX_QUEUED, OUTBOX_FAILED])),
       Q.where('entity_type', 'card'),
     )
     .fetch();

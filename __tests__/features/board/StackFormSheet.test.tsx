@@ -3,8 +3,6 @@ import { render, screen, fireEvent } from '@testing-library/react-native';
 import { ThemeWrapper } from '../../helpers/theme';
 import { StackFormSheet } from '../../../src/features/board/components/StackFormSheet';
 
-// Sheet renders via useSafeAreaInsets(), which throws without a provider —
-// same fix already used in __tests__/features/board/BoardFormSheet.test.tsx.
 jest.mock('react-native-safe-area-context', () =>
   require('react-native-safe-area-context/jest/mock').default,
 );
@@ -45,4 +43,14 @@ it('seeds the title field from initial for a rename', () => {
   renderSheet(p);
 
   expect(screen.getByDisplayValue('Existing')).toBeTruthy();
+});
+
+it('is ready to type, and saves from the keyboard', () => {
+  const onSubmit = jest.fn();
+  render(<StackFormSheet visible placeholder="title" onClose={jest.fn()} onSubmit={onSubmit} />, { wrapper: ThemeWrapper });
+  const input = screen.getByPlaceholderText('title');
+  expect(input.props.autoFocus).toBe(true);
+  fireEvent.changeText(input, ' Call Ann ');
+  fireEvent(input, 'submitEditing');
+  expect(onSubmit).toHaveBeenCalledWith({ title: 'Call Ann' });
 });

@@ -11,8 +11,8 @@ import type {Account} from '@/types';
 
 
 export function useReconnectAccount(account: Account) {
-    return useAsyncAction<{ appPassword: string; username?: string }, Account>(
-        useCallback(async ({appPassword, username}) => {
+    return useAsyncAction<{ appPassword: string; username?: string; ownsAppPassword?: boolean }, Account>(
+        useCallback(async ({appPassword, username, ownsAppPassword}) => {
             const password = appPassword.trim();
             if (!password) throw new AccountFieldError({appPassword: 'required'});
 
@@ -29,6 +29,7 @@ export function useReconnectAccount(account: Account) {
             const next: Account = {
                 ...account,
                 appPassword: password,
+                ownsAppPassword: Boolean(ownsAppPassword),
                 davUserId: davUserId || account.davUserId,
             };
             await saveAccount(next);

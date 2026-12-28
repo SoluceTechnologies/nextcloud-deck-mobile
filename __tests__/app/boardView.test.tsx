@@ -3,12 +3,13 @@ import { getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
 
 import { ThemeWrapper } from '../helpers/theme';
 import { useAccountStore } from '../../src/stores/accountStore';
+import { useSettingsStore } from '../../src/stores/settingsStore';
 import { boardContentKey, useUiStore } from '../../src/stores/uiStore';
 import BoardScreen from '../../app/(tabs)/boards/[id]';
 
 jest.mock('../../src/database/hooks/useBoards', () => ({
   useBoards: jest.fn(() => [
-    { id: 'b1', remoteId: 'B1', title: 'Team', color: null, archived: false, shared: false, canEdit: true, canManage: true, lastModified: 0 },
+    { id: 'b1', accountId: 'a1', remoteId: 'B1', title: 'Team', color: null, archived: false, shared: false, canEdit: true, canManage: true, lastModified: 0 },
   ]),
   useBoardCards: jest.fn(() => [
     { id: 'c1', stackId: 's1', title: 'Alpha', order: 0, color: null, archived: false, doneAt: null, duedate: null, startdate: null, attachmentCount: 0, commentsCount: 0, pending: false },
@@ -127,13 +128,13 @@ jest.mock('react-native-safe-area-context', () =>
 );
 
 jest.mock('expo-router', () => {
-  const router = { push: jest.fn(), back: jest.fn(), replace: jest.fn() };
+  const router = { push: jest.fn(), back: jest.fn(), replace: jest.fn(), navigate: jest.fn(), dismissTo: jest.fn() };
   return {
     ...jest.requireActual('expo-router'),
     router,
     useRouter: () => router,
     useLocalSearchParams: () => ({ id: 'b1' }),
-    useFocusEffect: () => {},
+    useFocusEffect: (effect: () => void) => jest.requireActual('react').useEffect(effect, [effect]),
   };
 });
 
@@ -144,7 +145,7 @@ beforeEach(() => {
   capturedDragProps = null;
   const { useBoards } = require('../../src/database/hooks/useBoards');
   (useBoards as jest.Mock).mockReturnValue([
-    { id: 'b1', remoteId: 'B1', title: 'Team', color: null, archived: false, shared: false, canEdit: true, canManage: true, lastModified: 0 },
+    { id: 'b1', accountId: 'a1', remoteId: 'B1', title: 'Team', color: null, archived: false, shared: false, canEdit: true, canManage: true, lastModified: 0 },
   ]);
   const { useBoardStacks } = require('../../src/database/hooks/useBoardContent');
   (useBoardStacks as jest.Mock).mockReturnValue([
@@ -155,6 +156,7 @@ beforeEach(() => {
   const { useIsOnline } = require('../../src/services/shared/network');
   (useIsOnline as jest.Mock).mockReturnValue(true);
   act(() => useUiStore.setState({ boardContentFetchedAt: {} }));
+  act(() => useSettingsStore.setState({ boardLayout: 'board' }));
 });
 
 it('shows one column per stack, in order', () => {
@@ -192,7 +194,7 @@ it('records the board as recently opened on mount', () => {
 it('still records an offline-created board (no remote id yet), but does not request its snapshot', () => {
   const { useBoards } = require('../../src/database/hooks/useBoards');
   (useBoards as jest.Mock).mockReturnValue([
-    { id: 'b1', remoteId: '', title: 'Team', color: null, archived: false, shared: false, canEdit: true, canManage: true, lastModified: 0 },
+    { id: 'b1', accountId: 'a1', remoteId: '', title: 'Team', color: null, archived: false, shared: false, canEdit: true, canManage: true, lastModified: 0 },
   ]);
   const { recordRecentBoard } = require('../../src/features/today/recentBoards');
   const { requestBoardSnapshot } = require('../../src/sync/scheduler');
@@ -223,7 +225,7 @@ it('enables dragging only when the board can be edited', () => {
 it('disables dragging when the board cannot be edited', () => {
   const { useBoards } = require('../../src/database/hooks/useBoards');
   (useBoards as jest.Mock).mockReturnValue([
-    { id: 'b1', remoteId: 'B1', title: 'Team', color: null, archived: false, shared: false, canEdit: false, canManage: true, lastModified: 0 },
+    { id: 'b1', accountId: 'a1', remoteId: 'B1', title: 'Team', color: null, archived: false, shared: false, canEdit: false, canManage: true, lastModified: 0 },
   ]);
   renderScreen();
   expect(capturedDragProps?.enabled).toBe(false);
@@ -237,7 +239,7 @@ it('wires draggable to StackColumn when the board can be edited', () => {
 it('does not wire draggable to StackColumn when the board cannot be edited', () => {
   const { useBoards } = require('../../src/database/hooks/useBoards');
   (useBoards as jest.Mock).mockReturnValue([
-    { id: 'b1', remoteId: 'B1', title: 'Team', color: null, archived: false, shared: false, canEdit: false, canManage: true, lastModified: 0 },
+    { id: 'b1', accountId: 'a1', remoteId: 'B1', title: 'Team', color: null, archived: false, shared: false, canEdit: false, canManage: true, lastModified: 0 },
   ]);
   renderScreen();
   expect(() => getByGestureTestId('drag-c1')).toThrow();
@@ -381,7 +383,7 @@ describe('list actions', () => {
   it('puts the lists back in database order when a drop cannot be saved', async () => {
     renderScreen();
     mockStackMove.mockRejectedValueOnce(new Error('offline'));
-    mockDragContextValue.stackOrder.value = ['s2', 's1']; // the drag preview
+    mockDragContextValue.stackOrder.value = ['s2', 's1'];
     await act(async () => capturedDragProps?.onStackDrop?.('s1', 1));
     expect(mockDragContextValue.stackOrder.value).toEqual(['s1', 's2']);
   });
@@ -395,9 +397,93 @@ describe('list actions', () => {
   it('hides the list menu when the board cannot be edited', () => {
     const { useBoards } = require('../../src/database/hooks/useBoards');
     (useBoards as jest.Mock).mockReturnValue([
-      { id: 'b1', remoteId: 'B1', title: 'Team', color: null, archived: false, shared: false, canEdit: false, canManage: false, lastModified: 0 },
+      { id: 'b1', accountId: 'a1', remoteId: 'B1', title: 'Team', color: null, archived: false, shared: false, canEdit: false, canManage: false, lastModified: 0 },
     ]);
     renderScreen();
     expect(screen.queryByLabelText('board.actions.menu')).toBeNull();
+    expect(screen.queryByText('board.addCard')).toBeNull();
+    expect(screen.queryByText('board.addList')).toBeNull();
   });
+});
+
+describe('the layouts', () => {
+  beforeEach(() => {
+    const { useBoardCards } = require('../../src/database/hooks/useBoards');
+    const card = (id: string, stackId: string, title: string) => ({
+      id, stackId, boardId: 'b1', title, description: '', order: 0, color: null, archived: false, doneAt: null,
+      duedate: null, startdate: null, attachmentCount: 0, commentsCount: 0, pending: false,
+    });
+    (useBoardCards as jest.Mock).mockReturnValue([card('c1', 's1', 'Alpha'), card('c2', 's2', 'Beta')]);
+  });
+
+  it('opens on the columns, and remembers another choice', () => {
+    renderScreen();
+    expect(screen.getAllByTestId('stack-column')).toHaveLength(2);
+
+    fireEvent.press(screen.getByTestId('board-layout'));
+    fireEvent.press(screen.getByTestId('layout-list'));
+
+    expect(screen.queryByTestId('stack-column')).toBeNull();
+    expect(screen.getByTestId('list-header-s1')).toBeTruthy();
+    expect(useSettingsStore.getState().boardLayout).toBe('list');
+  });
+
+  it('shows only the chosen list as a column', () => {
+    renderScreen();
+    fireEvent.press(screen.getByTestId('board-filter-list'));
+    fireEvent.press(screen.getAllByText('En cours')[0]);
+    expect(screen.getAllByTestId('stack-column')).toHaveLength(1);
+    expect(screen.queryByText('Alpha')).toBeNull();
+  });
+
+  it('opens the search on this board', () => {
+    renderScreen();
+    fireEvent.press(screen.getByTestId('board-search'));
+    expect(require('expo-router').router.navigate).toHaveBeenCalledWith({ pathname: '/search', params: { board: 'b1' } });
+  });
+
+  it('keeps the hidden cards in place when a card is dropped in a filtered list', () => {
+    const { useBoardCards } = require('../../src/database/hooks/useBoards');
+    const card = (id: string, order: number, duedate: number | null) => ({
+      id, stackId: 's1', boardId: 'b1', title: id, description: '', order, color: null, archived: false, doneAt: null,
+      duedate, startdate: null, attachmentCount: 0, commentsCount: 0, pending: false,
+    });
+    const late = Date.now() - 86_400_000;
+    (useBoardCards as jest.Mock).mockReturnValue([card('a', 0, late), card('hidden', 1, null), card('b', 2, late), card('c', 3, late)]);
+    renderScreen();
+    fireEvent.press(screen.getByTestId('board-filter-date'));
+    fireEvent.press(screen.getByText('search.date.overdue'));
+
+    act(() => capturedDragProps?.onDrop({ cardId: 'c', fromStackId: 's1', toStackId: 's1', index: 1 }));
+
+    expect(mockCardMove).toHaveBeenCalledWith(expect.objectContaining({ id: 'c' }), 's1', 1, 0.5);
+  });
+});
+
+it('goes back to the boards when this one no longer exists', () => {
+  const { useBoardCards } = require('../../src/database/hooks/useBoards');
+  (useBoardCards as jest.Mock).mockReturnValue([]);
+  const { useBoards } = require('../../src/database/hooks/useBoards');
+  (useBoards as jest.Mock).mockReturnValue([{ id: 'other', remoteId: 'B2', title: 'Other', canEdit: true, canManage: true }]);
+  renderScreen();
+  expect(require('expo-router').router.dismissTo).toHaveBeenCalledWith('/(tabs)/boards');
+});
+
+it('goes back to the boards when the only board disappears', () => {
+  const { useBoards, useBoardCards } = require('../../src/database/hooks/useBoards');
+  (useBoardCards as jest.Mock).mockReturnValue([]);
+  const { rerender } = renderScreen();
+  expect(require('expo-router').router.dismissTo).not.toHaveBeenCalled();
+  (useBoards as jest.Mock).mockReturnValue([]);
+  rerender(<BoardScreen />);
+  expect(require('expo-router').router.dismissTo).toHaveBeenCalledWith('/(tabs)/boards');
+});
+
+it('does not save the board of the previous account as the last one of the new account', () => {
+  const { useBoardCards } = require('../../src/database/hooks/useBoards');
+  (useBoardCards as jest.Mock).mockReturnValue([]);
+  act(() => useAccountStore.getState().setActiveAccountId('a2'));
+  act(() => useSettingsStore.setState({ lastBoard: {} }));
+  renderScreen();
+  expect(useSettingsStore.getState().lastBoard).toEqual({});
 });

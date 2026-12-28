@@ -34,7 +34,6 @@ const state: CardWriteState = {
   startdate: null,
   doneAt: null,
   color: '#ff0000',
-  archived: false,
 };
 
 const mockFetch = jest.fn();
@@ -63,14 +62,17 @@ describe('buildCardPutBody', () => {
       startdate: null,
       done: null,
       color: 'ff0000',
-      archived: false,
     });
+  });
+
+  it('never sends the archived flag, which the server refuses on an archived card', () => {
+    expect(buildCardPutBody(state)).not.toHaveProperty('archived');
   });
 
   it('never omits a field when the value is null', () => {
     const body = buildCardPutBody({ ...state, duedate: null, color: null });
     expect(Object.keys(body).sort()).toEqual(
-      ['archived', 'color', 'description', 'done', 'duedate', 'order', 'owner', 'startdate', 'title', 'type'],
+      ['color', 'description', 'done', 'duedate', 'order', 'owner', 'startdate', 'title', 'type'],
     );
     expect(body.duedate).toBeNull();
     expect(body.color).toBeNull();

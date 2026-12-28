@@ -13,7 +13,9 @@
     "errorServer": "Der Server ist vorübergehend nicht verfügbar. Bitte später erneut versuchen.",
     "errorRateLimited": "Zu viele Anfragen. Bitte warten Sie kurz und versuchen Sie es erneut.",
     "errorRateLimitedRetry": "Zu viele Anfragen. Bitte in {{seconds}} s erneut versuchen.",
-    "back": "Zurück"
+    "back": "Zurück",
+    "errorRejected": "Der Server hat diese Änderung abgelehnt.",
+    "errorTooLarge": "Diese Datei ist zu groß für Ihren Server."
   },
   "tabs": {
     "today": "Heute",
@@ -25,7 +27,6 @@
     "brand": "Deck",
     "title": "Mit Nextcloud verbinden",
     "scanQr": "QR-Code scannen",
-    "orManual": "oder manuell eingeben",
     "serverUrl": "Server-URL",
     "username": "Benutzername",
     "appPassword": "App-Passwort",
@@ -45,13 +46,16 @@
       "invalidCreds": "Ungültige Anmeldedaten. Überprüfen Sie Ihr App-Passwort.",
       "serverNotFound": "Unter dieser Adresse wurde kein Nextcloud-Server gefunden. Überprüfen Sie die URL, zum Beispiel https://cloud.beispiel.com",
       "connect": "Verbindung fehlgeschlagen: {{msg}}",
-      "qrOneTimeExpired": "Dieser Einmal-Anmeldecode wurde bereits verwendet oder ist abgelaufen. Erstelle in Nextcloud einen neuen QR-Code und scanne ihn erneut."
+      "qrOneTimeExpired": "Dieser Einmal-Anmeldecode wurde bereits verwendet oder ist abgelaufen. Erstelle in Nextcloud einen neuen QR-Code und scanne ihn erneut.",
+      "alreadyConnected": "Dieses Konto ist bereits hinzugefügt. Wenn es nicht mehr synchronisiert, verbinde es unter {{location}} neu."
     },
     "qrCameraDenied": "Kamerazugriff wurde verweigert. Aktivieren Sie ihn in den Geräteeinstellungen, um den QR-Code zu scannen.",
     "qrOpenSettings": "Einstellungen öffnen",
     "qrInvalidCode": "Kein gültiger Nextcloud-Login-QR-Code. Bitte erneut scannen.",
     "qrTryAgain": "Erneut versuchen",
-    "qrHint": "Öffnen Sie Ihr Nextcloud-Dashboard → tippen Sie auf Ihren Avatar → „Per QR-Code anmelden“"
+    "qrHint": "Öffnen Sie Ihr Nextcloud-Dashboard → tippen Sie auf Ihren Avatar → „Per QR-Code anmelden“",
+    "loginBrowser": "Anmelden",
+    "useAppPassword": "App-Passwort verwenden"
   },
   "settings": {
     "title": "Einstellungen",
@@ -103,9 +107,20 @@
       },
       "connectionLost": "Die Verbindung zu diesem Server ist abgelaufen. Verbinden Sie sich neu, um weiter zu synchronisieren.",
       "use": "Verwenden",
-      "editOnNextcloud": "In Nextcloud bearbeiten"
+      "editOnNextcloud": "In Nextcloud bearbeiten",
+      "loginBrowser": "Erneut anmelden"
     },
-    "accountActive": "Aktiv"
+    "accountActive": "Aktiv",
+    "start": {
+      "title": "Startbildschirm",
+      "description": "Was Deck beim Öffnen für dieses Konto anzeigt.",
+      "today": "Heute",
+      "todayHint": "Ihre bald fälligen Karten",
+      "last": "Letztes Board",
+      "lastHint": "Das zuletzt geöffnete Board",
+      "board": "Ein Board Ihrer Wahl",
+      "boardHint": "Wählen Sie ein Board und eine Liste"
+    }
   },
   "certTrust": {
     "title": "Nicht vertrauenswürdiges Zertifikat",
@@ -177,7 +192,8 @@
       "stackId": "Liste",
       "order": "Position",
       "archived": "archiviert"
-    }
+    },
+    "retryAll": "Alle wiederholen"
   },
   "deck": {
     "unavailableTitle": "Deck ist nicht verfügbar",
@@ -250,7 +266,6 @@
     "clearColor": "Farbe entfernen",
     "files": "Dateien",
     "noFiles": "Keine Dateien",
-    "noFilesHint": "Hänge ein Foto, ein Dokument oder eine Nextcloud-Datei an.",
     "preview": {
       "unsupported": "Diese Datei kann in der App nicht angezeigt werden.",
       "tooLarge": "Diese Datei ist zu groß für eine Vorschau hier.",
@@ -322,11 +337,20 @@
       "otherBoard": "Anderes Board wählen"
     },
     "details": {
-      "title": "DETAILS",
+      "title": "Details",
       "createdBy": "Erstellt von",
       "created": "Erstellt",
       "modified": "Geändert"
-    }
+    },
+    "readOnly": "Schreibgeschützt. Sie können dieses Board ansehen, aber nicht ändern.",
+    "sendingFile": "Wird gesendet…",
+    "addFileOffline": "Stellen Sie eine Internetverbindung her, um eine Datei hinzuzufügen.",
+    "addFileUnsynced": "Sie können Dateien hinzufügen, sobald diese Karte synchronisiert ist.",
+    "photos": "Fotos",
+    "documents": "Dateien",
+    "addFiles": "Dateien hinzufügen",
+    "editDescription": "Beschreibung bearbeiten",
+    "addAttachment": "Hinzufügen"
   },
   "board": {
     "addCard": "Karte hinzufügen",
@@ -348,13 +372,31 @@
       "markAllDone": "Alle Karten als erledigt markieren",
       "archiveAll": "Alle Karten archivieren",
       "archiveAllTitle": "Alle Karten archivieren?",
-      "archiveAllMessage": "Alle Karten in „{{title}}“ werden archiviert und im Board ausgeblendet.",
+      "archiveAllMessage": "Die angezeigten Karten in „{{title}}“ werden archiviert und im Board ausgeblendet.",
       "archive": "Archivieren",
       "delete": "Liste löschen",
       "deleteTitle": "Diese Liste löschen?",
       "deleteMessage": "„{{title}}“ und alle zugehörigen Karten werden für alle mit Zugriff gelöscht.",
       "cancel": "Abbrechen"
-    }
+    },
+    "layout": {
+      "title": "Board-Ansicht",
+      "list": "Liste",
+      "board": "Board",
+      "gantt": "Gantt",
+      "listHint": "Alle Listen untereinander",
+      "boardHint": "Eine Spalte pro Liste",
+      "ganttHint": "Karten mit Datum auf einer Zeitachse"
+    },
+    "searchCards": "Dieses Board durchsuchen",
+    "doneOf": "{{done}} von {{total}} erledigt",
+    "overdue": "{{number}} überfällig",
+    "undated": "Ohne Datum · {{number}}",
+    "undatedTitle": "Karten ohne Datum",
+    "noMatch": "Keine passenden Karten",
+    "noMatchHint": "Entfernen Sie einen Filter.",
+    "addCardTo": "Karte zu {{title}} hinzufügen",
+    "actionsFor": "Aktionen für {{title}}"
   },
   "search": {
     "title": "Suche",
@@ -433,5 +475,18 @@
   },
   "offline": {
     "banner": "Offline — Änderungen werden bei der nächsten Verbindung synchronisiert."
+  },
+  "gantt": {
+    "scale": "Zeitskala",
+    "day": "Tage",
+    "week": "Wochen",
+    "month": "Monate",
+    "today": "Heute",
+    "earlier": "Früher",
+    "later": "Später",
+    "empty": "Keine Karten mit Datum",
+    "emptyHint": "Geben Sie einer Karte ein Start- oder Fälligkeitsdatum, um sie hier zu sehen.",
+    "moveEarlier": "Einen Tag vorziehen",
+    "moveLater": "Einen Tag verschieben"
   }
 }

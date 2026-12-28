@@ -13,7 +13,9 @@
     "errorServer": "The server is temporarily unavailable. Please try again later.",
     "errorRateLimited": "Too many requests. Please wait a moment and try again.",
     "errorRateLimitedRetry": "Too many requests. Please try again in {{seconds}}s.",
-    "back": "Back"
+    "back": "Back",
+    "errorRejected": "The server refused this change.",
+    "errorTooLarge": "This file is too large for your server."
   },
   "tabs": {
     "today": "Today",
@@ -25,7 +27,6 @@
     "brand": "Deck",
     "title": "Connect to Nextcloud",
     "scanQr": "Scan QR Code",
-    "orManual": "or enter manually",
     "serverUrl": "Server URL",
     "username": "Username",
     "appPassword": "App Password",
@@ -45,13 +46,16 @@
       "invalidCreds": "Invalid credentials. Check your app password.",
       "serverNotFound": "No Nextcloud server found at this address. Check the URL, for example https://cloud.example.com",
       "connect": "Could not connect: {{msg}}",
-      "qrOneTimeExpired": "This one-time login code was already used or has expired. Generate a new QR code in Nextcloud and scan it again."
+      "qrOneTimeExpired": "This one-time login code was already used or has expired. Generate a new QR code in Nextcloud and scan it again.",
+      "alreadyConnected": "This account is already added. If it stopped syncing, reconnect it in {{location}}."
     },
     "qrCameraDenied": "Camera access is denied. Enable it in your device settings to scan the QR code.",
     "qrOpenSettings": "Open Settings",
     "qrInvalidCode": "Not a valid Nextcloud login QR code. Try scanning again.",
     "qrTryAgain": "Try Again",
-    "qrHint": "Open your Nextcloud dashboard → tap your avatar → \"Log in via QR code\""
+    "qrHint": "Open your Nextcloud dashboard → tap your avatar → \"Log in via QR code\"",
+    "loginBrowser": "Log in",
+    "useAppPassword": "Use an app password"
   },
   "settings": {
     "title": "Settings",
@@ -103,9 +107,20 @@
       },
       "connectionLost": "The connection to this server has expired. Reconnect to keep syncing.",
       "use": "Use",
-      "editOnNextcloud": "Edit on Nextcloud"
+      "editOnNextcloud": "Edit on Nextcloud",
+      "loginBrowser": "Log in again"
     },
-    "accountActive": "Active"
+    "accountActive": "Active",
+    "start": {
+      "title": "Start screen",
+      "description": "What Deck shows when you open it, for this account.",
+      "today": "Today",
+      "todayHint": "Your cards due soon",
+      "last": "Last board",
+      "lastHint": "The board you opened last",
+      "board": "A board of your choice",
+      "boardHint": "Choose a board and a list"
+    }
   },
   "certTrust": {
     "title": "Untrusted certificate",
@@ -177,7 +192,8 @@
       "stackId": "list",
       "order": "position",
       "archived": "archived"
-    }
+    },
+    "retryAll": "Retry all"
   },
   "deck": {
     "unavailableTitle": "Deck is not available",
@@ -250,7 +266,6 @@
     "clearColor": "Clear color",
     "files": "Files",
     "noFiles": "No files",
-    "noFilesHint": "Attach a photo, a document, or a Nextcloud file.",
     "preview": {
       "unsupported": "This file cannot be previewed in the app.",
       "tooLarge": "This file is too large to preview here.",
@@ -322,11 +337,20 @@
       "otherBoard": "Choose another board"
     },
     "details": {
-      "title": "DETAILS",
+      "title": "Details",
       "createdBy": "Created by",
       "created": "Created",
       "modified": "Modified"
-    }
+    },
+    "readOnly": "Read only. You can view this board but not change it.",
+    "sendingFile": "Sending…",
+    "addFileOffline": "Connect to the internet to add a file.",
+    "addFileUnsynced": "You can add files once this card is synced.",
+    "photos": "Photos",
+    "documents": "Files",
+    "addFiles": "Add files",
+    "editDescription": "Edit description",
+    "addAttachment": "Add"
   },
   "board": {
     "addCard": "Add a card",
@@ -348,13 +372,31 @@
       "markAllDone": "Mark all cards as done",
       "archiveAll": "Archive all cards",
       "archiveAllTitle": "Archive all cards?",
-      "archiveAllMessage": "Every card in \"{{title}}\" will be archived and hidden from the board.",
+      "archiveAllMessage": "The cards shown in \"{{title}}\" will be archived and hidden from the board.",
       "archive": "Archive",
       "delete": "Delete list",
       "deleteTitle": "Delete this list?",
       "deleteMessage": "\"{{title}}\" and all its cards will be deleted for everyone with access.",
       "cancel": "Cancel"
-    }
+    },
+    "layout": {
+      "title": "Board layout",
+      "list": "List",
+      "board": "Board",
+      "gantt": "Gantt",
+      "listHint": "All lists, one below the other",
+      "boardHint": "One column per list",
+      "ganttHint": "Dated cards on a timeline"
+    },
+    "searchCards": "Search this board",
+    "doneOf": "{{done}} of {{total}} done",
+    "overdue": "{{number}} overdue",
+    "undated": "No dates · {{number}}",
+    "undatedTitle": "Cards without dates",
+    "noMatch": "No matching cards",
+    "noMatchHint": "Try removing a filter.",
+    "addCardTo": "Add a card to {{title}}",
+    "actionsFor": "Actions for {{title}}"
   },
   "search": {
     "title": "Search",
@@ -433,5 +475,18 @@
   },
   "offline": {
     "banner": "Offline — changes will sync when you reconnect."
+  },
+  "gantt": {
+    "scale": "Time scale",
+    "day": "Days",
+    "week": "Weeks",
+    "month": "Months",
+    "today": "Today",
+    "earlier": "Earlier",
+    "later": "Later",
+    "empty": "No dated cards",
+    "emptyHint": "Give a card a start or due date to see it here.",
+    "moveEarlier": "Move one day earlier",
+    "moveLater": "Move one day later"
   }
 }

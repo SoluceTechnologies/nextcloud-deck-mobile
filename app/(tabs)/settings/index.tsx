@@ -3,7 +3,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import {
-  Accessibility, ChevronRight, Info, Palette, RefreshCw, UserRound,
+  Accessibility, ChevronRight, House, Info, Palette, RefreshCw, UserRound,
 } from 'lucide-react-native';
 
 import { useAccountStore } from '@/stores/accountStore';
@@ -26,7 +26,7 @@ export default function SettingsScreen() {
 
   return (
     <ViewContainer>
-      <SafeAreaView edges={['top']} style={styles.flex}>
+      <SafeAreaView edges={['top', 'left', 'right']} style={styles.flex}>
         <View style={styles.column}>
           <ScreenHeader title={t('settings.title')} />
         </View>
@@ -66,6 +66,11 @@ export default function SettingsScreen() {
                 title={t('settings.appearance')}
                 icon={<Palette />}
                 onPress={() => router.push('/(tabs)/settings/appearance')}
+              />
+              <SettingsLink
+                title={t('settings.start.title')}
+                icon={<House />}
+                onPress={() => router.push('/(tabs)/settings/start')}
               />
               <SettingsLink
                 title={t('settings.accessibility.title')}

@@ -12,7 +12,9 @@ const LIFTED_STACK_TILT_DEG = 2;
 
 function noop() {}
 
-export function DragOverlay() {
+export type DragOverlayProps = { tinted?: boolean; checkbox?: boolean };
+
+export function DragOverlay({ tinted, checkbox }: DragOverlayProps = {}) {
   const { activeId, x, y, originX, originY, width, startX, startY, zoom, lift } = useDrag();
   const activeData = useDragActiveData();
   const reduceMotion = useSettingsStore((s) => s.reduceMotion);
@@ -47,7 +49,7 @@ export function DragOverlay() {
   return (
     <Reanimated.View pointerEvents="none" style={[styles.root, isStack && styles.topLeftOrigin, style]}>
       {'card' in activeData ? (
-        <CardTile data={activeData} onPress={noop} />
+        <CardTile data={activeData} onPress={noop} tinted={tinted} onToggleDone={checkbox ? noop : undefined} />
       ) : (
         <View style={{ height: activeData.height }}>
           <StackColumn

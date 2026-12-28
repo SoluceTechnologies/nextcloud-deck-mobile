@@ -1,6 +1,5 @@
-import { Dimensions } from 'react-native';
+const LARGE_WINDOW_MIN_SIDE = 600;
 
-export function isTablet(): boolean {
-  const { width, height } = Dimensions.get('window');
-  return Math.min(width, height) >= 600;
+export function isLargeWindow({ width, height }: { width: number; height: number }): boolean {
+  return Math.min(width, height) >= LARGE_WINDOW_MIN_SIDE;
 }

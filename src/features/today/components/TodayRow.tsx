@@ -16,7 +16,7 @@ export interface TodayRowProps {
     stackTitle: string;
     assigneeName: string | null;
   };
-  onToggleDone: (id: string) => void;
+  onToggleDone?: (id: string) => void;
   onOpen: (id: string) => void;
 }
 
@@ -30,7 +30,7 @@ export function TodayRow({ item, onToggleDone, onOpen }: TodayRowProps) {
       <Checkbox
         testID={`today-done-${item.id}`}
         accessibilityLabel={t('today.markDone')}
-        onPress={() => onToggleDone(item.id)}
+        onPress={onToggleDone && (() => onToggleDone(item.id))}
       />
       <AnimatedPressable
         testID={`today-row-${item.id}`}
@@ -52,8 +52,8 @@ export function TodayRow({ item, onToggleDone, onOpen }: TodayRowProps) {
             >
               {formatRelative(item.duedate)}
             </Typography>
-            <Typography variant="caption" color="secondary" nowrap>
-              {` · ${item.boardTitle} › ${item.stackTitle}`}
+            <Typography variant="caption" color="secondary" nowrap style={styles.place}>
+              {`${item.boardTitle} › ${item.stackTitle}`}
             </Typography>
           </View>
         </View>
@@ -68,5 +68,6 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10, paddingHorizontal: 16, gap: 12 },
   body: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 },
   content: { flex: 1, gap: 2 },
-  metaRow: { flexDirection: 'row', flexWrap: 'wrap' },
+  metaRow: { flexDirection: 'row', gap: 8 },
+  place: { flexShrink: 1 },
 });

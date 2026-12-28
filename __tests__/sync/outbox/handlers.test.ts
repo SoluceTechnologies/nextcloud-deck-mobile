@@ -20,9 +20,6 @@ const account: Account = {
   davUserId: 'john',
 };
 
-// Mirrors WatermelonDB's real `record.update(writer)`: the writer receives
-// the record itself and mutates it in place, so callers observe the change
-// on the same object reference (not a snapshot taken when it was built).
 function row(over: Record<string, unknown>) {
   const record: any = { ...over };
   record.update = jest.fn(async (writer: (r: any) => void) => writer(record));
@@ -69,6 +66,24 @@ function cardRow(over: Record<string, unknown> = {}) {
 beforeEach(() => jest.clearAllMocks());
 
 describe('executeIntent', () => {
+  it('stores the owner returned by createCard, so an edit made before the next sync is valid', async () => {
+    const card = cardRow({ remoteId: '', owner: '', pending: true });
+    const db = makeDb({ 'c-local': card, 's-local': stackRow, 'b-local': boardRow });
+    (cardsApi.createCard as jest.Mock).mockResolvedValue({ remoteId: '99', lastModified: 7000, owner: 'john' });
+
+    await executeIntent({ db, account }, { kind: 'createCard', cardId: 'c-local' });
+
+    expect(card.owner).toBe('john');
+  });
+
+  it('falls back to the account user when the local owner is empty', async () => {
+    const db = makeDb({ 'c-local': cardRow({ owner: '' }), 's-local': stackRow, 'b-local': boardRow });
+
+    await executeIntent({ db, account }, { kind: 'patchCard', cardId: 'c-local', fields: ['title'], base: {} });
+
+    expect((cardsApi.updateCard as jest.Mock).mock.calls[0][2].owner).toBe('john');
+  });
+
   it('creates a card and writes the server id back onto the local row', async () => {
     const card = cardRow({ remoteId: '', pending: true });
     const db = makeDb({ 'c-local': card, 's-local': stackRow, 'b-local': boardRow });
@@ -110,15 +125,10 @@ describe('executeIntent', () => {
         startdate: null,
         doneAt: null,
         color: '#ff0000',
-        archived: false,
       },
     );
   });
 
-  // `PUT /cards/{id}` replaces the card, so the body always carries every
-  // column — but a field the conflict check dropped still holds the shielded
-  // optimistic value on the local row, and sending it would overwrite the very
-  // edit the user was just told had been protected.
   it('puts the server value back for a field the conflict check dropped', async () => {
     const card = cardRow({ title: 'my offline title', description: 'my offline body' });
     const db = makeDb({ 'c-local': card, 's-local': stackRow, 'b-local': boardRow });
@@ -139,23 +149,21 @@ describe('executeIntent', () => {
       startdate: null,
       doneAt: null,
       color: '#ff0000',
-      archived: false,
     });
   });
 
-  it('restores a server value of null or false instead of reading it as absent', async () => {
-    const card = cardRow({ duedate: 5000, archived: true });
+  it('restores a server value of null instead of reading it as absent', async () => {
+    const card = cardRow({ duedate: 5000 });
     const db = makeDb({ 'c-local': card, 's-local': stackRow, 'b-local': boardRow });
 
     await executeIntent(
       { db, account },
       { kind: 'patchCard', cardId: 'c-local', fields: ['title'], base: {} },
-      { duedate: null, archived: false },
+      { duedate: null },
     );
 
     expect((cardsApi.updateCard as jest.Mock).mock.calls[0][2]).toMatchObject({
       duedate: null,
-      archived: false,
     });
   });
 
@@ -243,11 +251,6 @@ describe('executeIntent', () => {
     );
   });
 
-  // removeLabel and unassignUser are close mirrors of the two tests above:
-  // same lookups, same payload shape, differing only in which cardsApi
-  // function is called (removeLabelFromCard / unassignUserFromCard). Not
-  // re-tested here for that reason.
-
   it('clones a card by its remote id, without a local lookup', async () => {
     const db = makeDb({});
 
@@ -318,9 +321,6 @@ describe('executeIntent', () => {
 
     expect(cardsApi.addDependentCard).toHaveBeenCalledWith(account, '42', '55');
   });
-
-  // removeDependency mirrors addDependency above, differing only in which
-  // cardsApi function is called (removeDependentCard). Not re-tested here.
 
   it('creates a label and writes the server id back onto the local row', async () => {
     const label = row({ id: 'l-local', remoteId: '', title: 'Urgent', color: '#00ff00' });
@@ -428,10 +428,6 @@ describe('executeIntent', () => {
     expect(comment.remoteId).toBe('55');
   });
 
-  // A locally written comment carries no actor, which the card screen reads
-  // as "mine, still pending". Ending that pending state without filling the
-  // author in would leave it rendering as an anonymous "?" until some later
-  // syncCardDetail pass happened to refetch the thread.
   it('writes the author and the server timestamp back alongside the id', async () => {
     const comment = row({
       id: 'cm-local',
@@ -503,8 +499,6 @@ describe('executeIntent', () => {
     expect(commentsApi.updateComment).toHaveBeenCalledWith(account, '42', '55', 'amended');
   });
 
-  // Only reachable when the create failed — coalesceIntents folds an edit of a
-  // still-queued comment into that create.
   it('defers an edit of a comment that has no remote id yet', async () => {
     const db = makeDb({
       'cm-local': row({ id: 'cm-local', remoteId: '' }),
@@ -522,7 +516,6 @@ describe('executeIntent', () => {
     expect(commentsApi.updateComment).not.toHaveBeenCalled();
   });
 
-  // The row is destroyed on enqueue, so the remote id has to come off the payload.
   it('deletes a comment by the remote id carried in the intent', async () => {
     const db = makeDb({ 'c-local': cardRow(), 's-local': stackRow, 'b-local': boardRow });
 
@@ -534,8 +527,6 @@ describe('executeIntent', () => {
     expect(commentsApi.deleteComment).toHaveBeenCalledWith(account, '42', '55');
   });
 
-  // R45: a response with no usable id must count as a failed attempt, not a
-  // silent write-back of the string "undefined".
   it('fails a comment creation whose response carries no id', async () => {
     const db = makeDb({
       'cm-local': row({ id: 'cm-local', remoteId: '' }),

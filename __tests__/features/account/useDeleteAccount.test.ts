@@ -8,8 +8,12 @@ import { storage } from '@/storage';
 
 jest.mock('@/database/DatabaseProvider', () => ({ ClearDatabaseForAccount: jest.fn() }));
 jest.mock('@/services/nextcloud/auth', () => ({ deleteAccount: jest.fn(), saveAccount: jest.fn() }));
-jest.mock('@/services/nextcloud/nextcloud', () => ({ validateCredentials: jest.fn() }));
-jest.mock('@/hooks/useAccounts', () => ({ refreshAccounts: jest.fn(async () => []) }));
+jest.mock('@/services/nextcloud/nextcloud', () => ({
+  validateCredentials: jest.fn(),
+}));
+jest.mock('@/hooks/useAccounts', () => ({
+  refreshAccounts: jest.fn(async () => []),
+}));
 
 const clearDb = ClearDatabaseForAccount as jest.MockedFunction<typeof ClearDatabaseForAccount>;
 const dropCredentials = deleteAccount as jest.MockedFunction<typeof deleteAccount>;

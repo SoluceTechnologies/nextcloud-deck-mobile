@@ -3,8 +3,6 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { ThemeWrapper } from '../../helpers/theme';
 import { CommentsSection } from '../../../src/features/card/components/CommentsSection';
 
-// Sheet renders via useSafeAreaInsets(), which throws without a provider —
-// CommentMenu mounts one for every comment's action sheet.
 jest.mock('react-native-safe-area-context', () =>
   require('react-native-safe-area-context/jest/mock').default,
 );
@@ -34,19 +32,13 @@ const renderSection = (p: any = {}) =>
 it('lists comments oldest first, with author and time', () => {
   renderSection();
   const rows = screen.getAllByTestId(/^comment-/);
-  // A RegExp matcher: @testing-library/react-native's toHaveTextContent (the
-  // version this project's setup ends up registering — see how it defaults to
-  // an exact match, unlike jest-native's own substring check) only skips that
-  // exact-match default for a RegExp, never for a plain string. The row also
-  // renders the avatar initial, author, and relative time, so a string here
-  // would be rejected outright.
   expect(rows[0]).toHaveTextContent(/first/);
   expect(screen.getByText('Alice')).toBeTruthy();
 });
 
 it('says there are none rather than rendering an empty block', () => {
   renderSection({ comments: [] });
-  expect(screen.getByText('card.noComments')).toBeTruthy();
+  expect(screen.getByText('card.noCommentsHint')).toBeTruthy();
 });
 
 it('offers load-more only when there is more', () => {
@@ -79,7 +71,6 @@ it('does not submit an empty or whitespace message', () => {
   expect(onSubmit).not.toHaveBeenCalled();
 });
 
-// A comment written offline appears immediately and is marked as not yet sent.
 it('marks a comment that has no remote id as pending', () => {
   renderSection({
     comments: [{ id: 'l1', remoteId: '', message: 'offline', actorDisplayName: 'Me', createdAt: 1 }] as never,
@@ -87,12 +78,9 @@ it('marks a comment that has no remote id as pending', () => {
   expect(screen.getByTestId('comment-pending-l1')).toBeTruthy();
 });
 
-// Deck only lets a comment's own author edit or delete it, so the menu must not
-// offer either on someone else's — the server would answer 403 and the drain
-// treats that as permanent.
 it("offers only a reply on another person's comment", () => {
   renderSection();
-  fireEvent.press(screen.getByTestId('comment-menu-c2')); // Bob's
+  fireEvent.press(screen.getByTestId('comment-menu-c2'));
   expect(screen.getByTestId('comment-action-reply')).toBeTruthy();
   expect(screen.queryByTestId('comment-action-edit')).toBeNull();
   expect(screen.queryByTestId('comment-action-delete')).toBeNull();
@@ -100,20 +88,17 @@ it("offers only a reply on another person's comment", () => {
 
 it('offers edit and delete on my own comment', () => {
   renderSection();
-  fireEvent.press(screen.getByTestId('comment-menu-c1')); // Alice's, and me="alice"
+  fireEvent.press(screen.getByTestId('comment-menu-c1'));
   expect(screen.getByTestId('comment-action-edit')).toBeTruthy();
   expect(screen.getByTestId('comment-action-delete')).toBeTruthy();
 });
 
-// A comment still queued has no remote id, and a reply has to name its parent
-// by that id.
 it('does not offer to answer a comment that has not synced yet', () => {
   renderSection({
     comments: [{ id: 'l1', remoteId: '', message: 'offline', actorId: '', actorDisplayName: '', createdAt: 1 }],
   });
   fireEvent.press(screen.getByTestId('comment-menu-l1'));
   expect(screen.queryByTestId('comment-action-reply')).toBeNull();
-  // Written on this device, so it is mine even without an actor.
   expect(screen.getByTestId('comment-action-edit')).toBeTruthy();
 });
 
@@ -130,7 +115,6 @@ it('seeds the composer with the message being edited and saves through onEdit', 
 
   expect(h.onEdit).toHaveBeenCalledWith(expect.objectContaining({ id: 'c1' }), 'first, amended');
   expect(h.onSubmit).not.toHaveBeenCalled();
-  // Back to a blank new-comment composer.
   expect(screen.getByTestId('comment-input')).toHaveProp('value', '');
   expect(screen.queryByTestId('comment-composer-context')).toBeNull();
 });
@@ -149,8 +133,6 @@ it('sends a reply with its parent remote id', () => {
   expect(h.onSubmit).toHaveBeenCalledWith('answering Bob', 'r2');
 });
 
-// Deck threads one level: an answer to a reply attaches to that reply's root,
-// which is what the server would do with it anyway.
 it('answers the root when the target is itself a reply', () => {
   const h = handlers();
   renderSection({
@@ -185,8 +167,6 @@ it('cancels an edit without saving it', () => {
   expect(h.onSubmit).toHaveBeenCalledWith('a new one', null);
 });
 
-// A reply whose parent is on a page that has not been loaded still has to
-// appear: the thread renders every comment it was handed.
 it('renders an orphaned reply as a root rather than dropping it', () => {
   renderSection({
     comments: [{ id: 'c9', remoteId: 'r9', parentId: 'gone', message: 'orphan', actorId: 'bob', actorDisplayName: 'Bob', createdAt: 1 }],
@@ -200,17 +180,12 @@ it('waits when the card claims comments this device has not received yet', () =>
   expect(screen.queryByText('card.noComments')).toBeNull();
 });
 
-// Same as the files section: the card knows its own comment count, so an
-// empty thread on a card with none resolves straight to the empty state
-// instead of flashing a spinner and changing height on the way.
 it('does not flash a loader for a card the server says has no comments', () => {
   renderSection({ comments: [], loading: true, expectedCount: 0 });
   expect(screen.queryByTestId('comments-empty-loading')).toBeNull();
-  expect(screen.getByText('card.noComments')).toBeTruthy();
+  expect(screen.getByText('card.noCommentsHint')).toBeTruthy();
 });
 
-// hasMore/loadMore reuse the same flag, so a loader must never replace the
-// thread already on screen.
 it('keeps showing the thread while a further page loads', () => {
   renderSection({ loading: true, expectedCount: 2 });
   expect(screen.getByTestId('comment-c1')).toBeTruthy();

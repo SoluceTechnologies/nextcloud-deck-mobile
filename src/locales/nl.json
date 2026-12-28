@@ -22,7 +22,6 @@
     "brand": "Deck",
     "title": "Verbinden met Nextcloud",
     "scanQr": "QR-code scannen",
-    "orManual": "of handmatig invoeren",
     "serverUrl": "Server-URL",
     "username": "Gebruikersnaam",
     "appPassword": "App-wachtwoord",
@@ -42,13 +41,16 @@
       "invalidCreds": "Ongeldige gegevens. Controleer je app-wachtwoord.",
       "serverNotFound": "Geen Nextcloud-server gevonden op dit adres. Controleer de URL, bijvoorbeeld https://cloud.voorbeeld.com",
       "connect": "Kan geen verbinding maken: {{msg}}",
-      "qrOneTimeExpired": "Deze eenmalige inlogcode is al gebruikt of is verlopen. Genereer een nieuwe QR-code in Nextcloud en scan die opnieuw."
+      "qrOneTimeExpired": "Deze eenmalige inlogcode is al gebruikt of is verlopen. Genereer een nieuwe QR-code in Nextcloud en scan die opnieuw.",
+      "alreadyConnected": "Dit account is al toegevoegd. Synchroniseert het niet meer, verbind het dan opnieuw via {{location}}."
     },
     "qrCameraDenied": "Cameratoegang is geweigerd. Schakel het in bij je apparaatinstellingen om de QR-code te scannen.",
     "qrOpenSettings": "Instellingen openen",
     "qrInvalidCode": "Geen geldige Nextcloud-login-QR-code. Probeer opnieuw te scannen.",
     "qrTryAgain": "Opnieuw proberen",
-    "qrHint": "Open je Nextcloud-dashboard → tik op je avatar → \"Aanmelden via QR-code\""
+    "qrHint": "Open je Nextcloud-dashboard → tik op je avatar → \"Aanmelden via QR-code\"",
+    "loginBrowser": "Inloggen",
+    "useAppPassword": "Een app-wachtwoord gebruiken"
   },
   "settings": {
     "title": "Instellingen",
@@ -100,7 +102,8 @@
       },
       "connectionLost": "De verbinding met deze server is verlopen. Maak opnieuw verbinding om te blijven synchroniseren.",
       "use": "Gebruiken",
-      "editOnNextcloud": "Bewerken in Nextcloud"
+      "editOnNextcloud": "Bewerken in Nextcloud",
+      "loginBrowser": "Opnieuw inloggen"
     },
     "accountActive": "Actief"
   },

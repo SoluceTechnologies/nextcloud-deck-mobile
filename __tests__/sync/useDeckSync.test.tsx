@@ -1,4 +1,5 @@
 import { AppState } from 'react-native';
+import * as Network from 'expo-network';
 import { renderHook, act } from '@testing-library/react-native';
 
 import { useDeckSync } from '../../src/sync/useDeckSync';
@@ -7,6 +8,7 @@ import { createSyncScheduler } from '../../src/sync/scheduler';
 import { useAccountStore } from '../../src/stores/accountStore';
 import { useUiStore } from '../../src/stores/uiStore';
 import { setAccounts } from '../../src/hooks/useAccounts';
+import { setupOnlineManager } from '../../src/services/shared/network';
 import { markLocalWrite } from '../../src/sync/localWrites';
 
 jest.mock('../../src/sync/outbox/drain', () => ({
@@ -26,8 +28,6 @@ jest.mock('../../src/sync/scheduler', () => {
       isRunning: () => false,
       requestBoardSnapshot: jest.fn(),
     })),
-    // Real behavior is covered in isolation by __tests__/sync/scheduler.test.ts;
-    // this suite only needs the calls not to throw.
     registerScheduler: jest.fn(),
     unregisterScheduler: jest.fn(),
   };
@@ -42,10 +42,6 @@ const account = {
   davUserId: 'john',
 };
 
-// Mirrors the AppState mock in __tests__/hooks/useAppInitialization.test.ts: a
-// real listener registry so tests can drive foreground/background transitions
-// the way the OS would. jest.clearAllMocks() below resets call counts but not
-// this mockImplementation, same as that precedent.
 const appStateHandlers = new Set<(status: string) => void>();
 jest.spyOn(AppState, 'addEventListener').mockImplementation(((
   _: string,
@@ -107,10 +103,6 @@ describe('useDeckSync', () => {
   });
 
   it('drains exactly once on an online mount, not once per effect', () => {
-    // `online` defaults to true (src/services/shared/network.ts), so this is
-    // the ordinary "launch the app while online" case. Both effects run
-    // after the initial commit regardless of their dependency arrays; only
-    // the mount effect should actually drain.
     setAccounts([account]);
     act(() => useAccountStore.getState().setActiveAccountId('acc-1'));
 
@@ -119,9 +111,6 @@ describe('useDeckSync', () => {
     expect(drainOutbox).toHaveBeenCalledTimes(1);
   });
 
-  // `mutate` (src/sync/outbox/enqueue.ts) calls the real `markLocalWrite` once
-  // the outbox row is committed; the drain must follow it immediately rather
-  // than wait for the next scheduler tick or foreground transition.
   it('drains again as soon as a local write is queued', () => {
     setAccounts([account]);
     act(() => useAccountStore.getState().setActiveAccountId('acc-1'));
@@ -204,4 +193,27 @@ describe('useDeckSync', () => {
     expect(jest.requireMock('../../src/sync/scheduler').__start).toHaveBeenCalled();
     expect(drainOutbox).toHaveBeenCalled();
   });
+});
+
+it('plans the next retry after the network comes back', async () => {
+  jest.useFakeTimers();
+  setAccounts([account]);
+  act(() => useAccountStore.getState().setActiveAccountId('acc-1'));
+  let report!: (state: Network.NetworkState) => void;
+  jest.spyOn(Network, 'getNetworkStateAsync').mockReturnValue(new Promise(() => undefined));
+  jest.spyOn(Network, 'addNetworkStateListener').mockImplementation((listener) => {
+    report = listener;
+    return { remove: () => undefined } as any;
+  });
+  setupOnlineManager();
+  act(() => report({ isConnected: false }));
+  renderHook(() => useDeckSync());
+  (nextRetryAt as jest.Mock).mockResolvedValueOnce(Date.now() + 1000);
+
+  await act(async () => report({ isConnected: true }));
+  const afterReconnect = (drainOutbox as jest.Mock).mock.calls.length;
+  await act(async () => { await jest.advanceTimersByTimeAsync(1000); });
+
+  expect(drainOutbox).toHaveBeenCalledTimes(afterReconnect + 1);
+  jest.useRealTimers();
 });

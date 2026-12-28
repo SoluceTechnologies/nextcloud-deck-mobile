@@ -1,4 +1,4 @@
-import { trustedFetch, UntrustedCertError, CleartextNotConsentedError } from '@/services/shared/trustedFetch';
+import { trustedFetch, trustedUpload, UntrustedCertError, CleartextNotConsentedError } from '@/services/shared/trustedFetch';
 import { TlsTrust } from '@/services/shared/nativeTlsTrust';
 import { utf8ToBase64 } from '@/services/shared/base64';
 import { addCleartextConsent } from '@/services/shared/cleartextConsent';
@@ -20,7 +20,6 @@ function mockSequence(responses: unknown[]) {
 describe('trustedFetch', () => {
   afterEach(() => {
     jest.clearAllMocks();
-    // Reset the mock implementation queue so mockResolvedValueOnce does not leak between tests.
     (TlsTrust.request as jest.Mock).mockReset();
   });
 
@@ -32,7 +31,7 @@ describe('trustedFetch', () => {
       bodyBase64: b64('<xml/>'),
     });
     const res = await trustedFetch('https://h/dav', { method: 'PROPFIND' });
-    expect(res.ok).toBe(true); // 207 Multi-Status is within 200-299
+    expect(res.ok).toBe(true);
     expect(res.status).toBe(207);
     expect(res.headers.get('Content-Type')).toBe('application/xml');
     expect(await res.text()).toBe('<xml/>');
@@ -148,8 +147,6 @@ describe('trustedFetch', () => {
 describe('cleartext gate', () => {
   beforeEach(() => {
     storage.clearAll();
-    // This describe is a sibling of the main one, so its afterEach does not
-    // apply here; reset the native mock explicitly.
     req.mockReset();
   });
 
@@ -188,5 +185,52 @@ describe('cleartext gate', () => {
   it('does not retry a refused request', async () => {
     await trustedFetch('http://203.0.113.5/dav', { maxRetries: 3 }).catch(() => undefined);
     expect(req).not.toHaveBeenCalled();
+  });
+});
+
+describe('trustedUpload', () => {
+  const init = {
+    headers: { Authorization: 'Basic x' },
+    fields: { type: 'file' },
+    file: { uri: 'file:///cache/plan.pdf', name: 'plan.pdf', mimeType: 'application/pdf' },
+  };
+
+  it('hands the file to the native client without reading it in JavaScript', async () => {
+    (TlsTrust.upload as jest.Mock).mockResolvedValueOnce({ type: 'response', status: 200, headers: {}, bodyBase64: '' });
+
+    const res = await trustedUpload('https://cloud.example.com/x', init);
+
+    expect(res.ok).toBe(true);
+    expect(TlsTrust.upload).toHaveBeenCalledWith({
+      url: 'https://cloud.example.com/x',
+      headers: { Authorization: 'Basic x' },
+      fields: { type: 'file' },
+      fileUri: 'file:///cache/plan.pdf',
+      fileName: 'plan.pdf',
+      mimeType: 'application/pdf',
+      timeoutMs: 300_000,
+    });
+  });
+
+  it('never sends a file twice on its own, which would duplicate it on the server', async () => {
+    (TlsTrust.upload as jest.Mock).mockReset().mockRejectedValue(new Error('timeout'));
+
+    await expect(trustedUpload('https://cloud.example.com/x', init)).rejects.toThrow('Network request failed');
+    expect(TlsTrust.upload).toHaveBeenCalledTimes(1);
+  });
+
+  it('reports an untrusted certificate like any other request', async () => {
+    (TlsTrust.upload as jest.Mock).mockReset().mockResolvedValue({
+      type: 'untrusted_cert', host: 'h', sha256: 's', subject: '', issuer: '', notBefore: '', notAfter: '',
+    });
+
+    await expect(trustedUpload('https://cloud.example.com/x', init)).rejects.toBeInstanceOf(UntrustedCertError);
+  });
+
+  it('refuses a public http address that was not consented to', async () => {
+    (TlsTrust.upload as jest.Mock).mockReset();
+
+    await expect(trustedUpload('http://cloud.example.com/x', init)).rejects.toBeInstanceOf(CleartextNotConsentedError);
+    expect(TlsTrust.upload).not.toHaveBeenCalled();
   });
 });

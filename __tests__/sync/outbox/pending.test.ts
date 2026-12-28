@@ -30,6 +30,12 @@ function makeDb(rows: any[]) {
 }
 
 describe('loadPendingCards', () => {
+  it('asks for failed entries too, so a refused edit stays protected until the user decides', async () => {
+    const db = makeDb([]);
+    await loadPendingCards(db, 'acc-1');
+    expect(JSON.stringify(db.get('outbox').query.mock.calls[0])).toContain('"failed"');
+  });
+
   it('indexes queued card intents by their local card id', async () => {
     const pending = await loadPendingCards(makeDb([entry({})]), 'acc-1');
     expect([...pending.keys()]).toEqual(['c1']);

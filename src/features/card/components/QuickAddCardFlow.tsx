@@ -9,12 +9,13 @@ import { QuickCardFormSheet } from './QuickCardFormSheet';
 export interface QuickAddCardFlowProps {
   visible: boolean;
   accountId: string | null;
+  boardLocalId?: string;
   onClose: () => void;
 }
 
 type Target = { boardLocalId: string; stackLocalId: string };
 
-export function QuickAddCardFlow({ visible, accountId, onClose }: QuickAddCardFlowProps) {
+export function QuickAddCardFlow({ visible, accountId, boardLocalId, onClose }: QuickAddCardFlowProps) {
   const [target, setTarget] = useState<Target | null>(null);
   const step = target ? 'form' : 'pick';
   const justPicked = useRef(false);
@@ -52,6 +53,7 @@ export function QuickAddCardFlow({ visible, accountId, onClose }: QuickAddCardFl
         visible={visible && step === 'pick'}
         accountId={accountId}
         mode="stack"
+        initialBoardLocalId={boardLocalId}
         onClose={handlePickerClose}
         onPick={handlePick}
       />

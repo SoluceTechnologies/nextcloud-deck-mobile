@@ -7,7 +7,7 @@ import AnimatedPressable from './AnimatedPressable';
 
 interface CheckboxProps {
   checked?: boolean;
-  onPress: () => void;
+  onPress?: () => void;
   accessibilityLabel: string;
   testID?: string;
 }
@@ -19,15 +19,17 @@ function Checkbox({ checked = false, onPress, accessibilityLabel, testID }: Chec
     <AnimatedPressable
       testID={testID}
       accessibilityRole="checkbox"
-      accessibilityState={{ checked }}
+      accessibilityState={{ checked, disabled: !onPress }}
       accessibilityLabel={accessibilityLabel}
       onPress={onPress}
+      disabled={!onPress}
       hitSlop={10}
       style={[
         styles.box,
         checked
           ? { borderColor: colors.primary, backgroundColor: colors.primary }
           : { borderColor: colors.textTertiary },
+        !onPress && styles.disabled,
       ]}
     >
       {checked ? <Check size={16} color={colors.primaryText} strokeWidth={3} /> : null}
@@ -44,6 +46,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  disabled: { opacity: 0.4 },
 });
 
 export default React.memo(Checkbox);

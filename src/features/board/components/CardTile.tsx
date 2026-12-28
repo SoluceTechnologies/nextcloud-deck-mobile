@@ -2,12 +2,13 @@ import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from 'expo-router';
-import { Paperclip, MessageCircle } from 'lucide-react-native';
+import { Check, ListChecks, MessageCircle, Paperclip } from 'lucide-react-native';
 import dayjs from 'dayjs';
 
 import type Card from '@/database/models/Card';
-import { AnimatedPressable, Avatar, Typography } from '@/ui/components';
+import { AnimatedPressable, Avatar, Checkbox, Typography } from '@/ui/components';
 import { dueStateOf } from '@/features/card/dueState';
+import { taskProgress, type TaskProgress } from '@/features/card/markdown/taskProgress';
 
 export type CardTileCard = {
   id: string;
@@ -17,6 +18,7 @@ export type CardTileCard = {
   doneAt: number | null;
   attachmentCount: number;
   commentsCount: number;
+  tasks?: TaskProgress;
 };
 
 export type CardTileData = {
@@ -34,22 +36,31 @@ export function toCardTileCard(card: Card): CardTileCard {
     doneAt: card.doneAt ?? null,
     attachmentCount: card.attachmentCount,
     commentsCount: card.commentsCount,
+    tasks: taskProgress(card.description ?? ''),
   };
 }
 
-type CardTileProps = { data: CardTileData; onPress: () => void };
+type CardTileProps = {
+  data: CardTileData;
+  onPress: () => void;
+  onToggleDone?: () => void;
+  tinted?: boolean;
+};
 
 const MAX_AVATARS = 3;
 const AVATAR_SIZE = 22;
 
-function CardTileImpl({ data, onPress }: CardTileProps) {
+function CardTileImpl({ data, onPress, onToggleDone, tinted }: CardTileProps) {
   const { t } = useTranslation();
   const { colors, radius } = useTheme();
   const { card, labels, assignees } = data;
 
+  const background = tinted ? colors.item : colors.surfaceRaised;
+  const done = card.doneAt !== null;
   const title = card.title || t('card.noTitle');
   const shownAssignees = assignees.slice(0, MAX_AVATARS);
   const overflow = assignees.length - shownAssignees.length;
+  const tasks = card.tasks ?? { done: 0, total: 0 };
 
   const dueState = dueStateOf(card.duedate, card.doneAt, Date.now());
   const dueLabel =
@@ -59,25 +70,56 @@ function CardTileImpl({ data, onPress }: CardTileProps) {
     : dueState.kind === 'upcoming' ? t('card.dueOn', { when: dayjs(dueState.at).format('D MMM') })
     : null;
 
-  const hasFooter = dueLabel != null || card.attachmentCount > 0 || card.commentsCount > 0;
+  const hasFooter =
+    dueLabel != null ||
+    tasks.total > 0 ||
+    card.attachmentCount > 0 ||
+    card.commentsCount > 0 ||
+    shownAssignees.length > 0;
 
   return (
     <AnimatedPressable
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={title}
+      accessibilityState={{ checked: done }}
+      accessibilityActions={
+        onToggleDone && [{ name: 'toggleDone', label: t(done ? 'card.markNotDone' : 'card.markDone') }]
+      }
+      onAccessibilityAction={onToggleDone}
       style={[
         styles.root,
-        { backgroundColor: colors.item, borderColor: colors.border, borderRadius: radius.md },
+        {
+          backgroundColor: tinted && card.color ? `${card.color}24` : background,
+          borderColor: tinted && card.color ? 'transparent' : colors.border,
+          borderRadius: radius.md,
+        },
       ]}
     >
-      {card.color ? (
+      {card.color && !tinted ? (
         <View testID="card-edge" style={[styles.edge, { backgroundColor: card.color }]} />
       ) : null}
-      <View style={styles.body}>
-        <Typography variant="body1" numberOfLines={2}>
-          {title}
-        </Typography>
+      {onToggleDone ? (
+        <View style={styles.checkbox}>
+          <Checkbox
+            testID={`card-toggle-${card.id}`}
+            checked={done}
+            accessibilityLabel={`${t(done ? 'card.markNotDone' : 'card.markDone')}: ${title}`}
+            onPress={onToggleDone}
+          />
+        </View>
+      ) : null}
+      <View style={[styles.body, onToggleDone && styles.bodyAfterCheckbox]}>
+        <View style={styles.titleRow}>
+          {done && !onToggleDone ? (
+            <View testID="card-done-mark" style={styles.doneMark}>
+              <Check size={16} color={colors.primary} strokeWidth={3} />
+            </View>
+          ) : null}
+          <Typography variant="body1" numberOfLines={2} style={[styles.title, done && styles.titleDone]}>
+            {title}
+          </Typography>
+        </View>
 
         {labels.length > 0 ? (
           <View style={styles.chipsRow}>
@@ -87,46 +129,14 @@ function CardTileImpl({ data, onPress }: CardTileProps) {
                 testID={`label-chip-${label.id}`}
                 style={[
                   styles.labelChip,
-                  { borderRadius: radius.sm },
-                  label.color
-                    ? { backgroundColor: `${label.color}26`, borderColor: 'transparent' }
-                    : { backgroundColor: 'transparent', borderColor: colors.border },
+                  { backgroundColor: label.color ? `${label.color}2b` : colors.border },
                 ]}
               >
-                <Typography variant="caption" color={label.color ? 'text' : 'secondary'} numberOfLines={1}>
+                <Typography variant="caption" weight="500" numberOfLines={1} style={styles.labelText}>
                   {label.title}
                 </Typography>
               </View>
             ))}
-          </View>
-        ) : null}
-
-        {shownAssignees.length > 0 ? (
-          <View style={styles.avatarsRow}>
-            {shownAssignees.map((assignee, index) => (
-              <View
-                key={assignee.participant}
-                style={[
-                  styles.avatarWrap,
-                  index > 0 && styles.avatarOverlap,
-                  { borderColor: colors.item },
-                ]}
-              >
-                <Avatar name={assignee.displayName} size={AVATAR_SIZE} />
-              </View>
-            ))}
-            {overflow > 0 ? (
-              <View
-                style={[
-                  styles.avatarWrap,
-                  styles.avatarOverlap,
-                  styles.overflowBadge,
-                  { borderColor: colors.item, backgroundColor: colors.border },
-                ]}
-              >
-                <Typography variant="caption" color="secondary">{`+${overflow}`}</Typography>
-              </View>
-            ) : null}
           </View>
         ) : null}
 
@@ -137,15 +147,23 @@ function CardTileImpl({ data, onPress }: CardTileProps) {
                 testID="card-due"
                 variant="caption"
                 color={dueState.kind === 'overdue' ? 'danger' : 'secondary'}
+                style={styles.meta}
               >
                 {dueLabel}
               </Typography>
             ) : null}
-            <View style={styles.spacer} />
+            {tasks.total > 0 ? (
+              <View testID="card-tasks" style={styles.counter}>
+                <ListChecks size={14} color={colors.textSecondary} />
+                <Typography variant="caption" color="secondary" style={styles.meta}>
+                  {`${tasks.done}/${tasks.total}`}
+                </Typography>
+              </View>
+            ) : null}
             {card.attachmentCount > 0 ? (
               <View testID="card-attachments" style={styles.counter}>
                 <Paperclip size={14} color={colors.textSecondary} />
-                <Typography variant="caption" color="secondary">
+                <Typography variant="caption" color="secondary" style={styles.meta}>
                   {String(card.attachmentCount)}
                 </Typography>
               </View>
@@ -153,9 +171,30 @@ function CardTileImpl({ data, onPress }: CardTileProps) {
             {card.commentsCount > 0 ? (
               <View testID="card-comments" style={styles.counter}>
                 <MessageCircle size={14} color={colors.textSecondary} />
-                <Typography variant="caption" color="secondary">
+                <Typography variant="caption" color="secondary" style={styles.meta}>
                   {String(card.commentsCount)}
                 </Typography>
+              </View>
+            ) : null}
+            <View style={styles.spacer} />
+            {shownAssignees.map((assignee, index) => (
+              <View
+                key={assignee.participant}
+                style={[styles.avatarWrap, index > 0 && styles.avatarOverlap, { borderColor: background }]}
+              >
+                <Avatar name={assignee.displayName} size={AVATAR_SIZE} />
+              </View>
+            ))}
+            {overflow > 0 ? (
+              <View
+                style={[
+                  styles.avatarWrap,
+                  styles.avatarOverlap,
+                  styles.overflowBadge,
+                  { borderColor: background, backgroundColor: colors.border },
+                ]}
+              >
+                <Typography variant="caption" color="secondary" style={styles.overflowText}>{`+${overflow}`}</Typography>
               </View>
             ) : null}
           </View>
@@ -166,18 +205,26 @@ function CardTileImpl({ data, onPress }: CardTileProps) {
 }
 
 const styles = StyleSheet.create({
-  root: { flexDirection: 'row', overflow: 'hidden', borderWidth: 1 },
+  root: { flexDirection: 'row', overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth },
   edge: { width: 4, alignSelf: 'stretch' },
-  body: { flex: 1, padding: 10, gap: 6 },
+  checkbox: { paddingLeft: 12, paddingTop: 12 },
+  body: { flex: 1, padding: 12, gap: 8 },
+  bodyAfterCheckbox: { paddingTop: 14 },
+  titleRow: { flexDirection: 'row', gap: 6 },
+  title: { flexShrink: 1 },
+  titleDone: { opacity: 0.5, textDecorationLine: 'line-through' },
+  doneMark: { height: 20, justifyContent: 'center' },
   chipsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  labelChip: { paddingHorizontal: 11, paddingVertical: 5, borderWidth: 1 },
-  avatarsRow: { flexDirection: 'row' },
-  avatarWrap: { borderRadius: AVATAR_SIZE, borderWidth: 2 },
-  avatarOverlap: { marginLeft: -8 },
-  overflowBadge: { width: AVATAR_SIZE, height: AVATAR_SIZE, alignItems: 'center', justifyContent: 'center' },
-  footer: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  spacer: { flex: 1 },
+  labelChip: { borderRadius: 10, paddingHorizontal: 8, paddingVertical: 2 },
+  labelText: { fontSize: 13, lineHeight: 17 },
+  footer: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: AVATAR_SIZE + 2 },
+  meta: { fontSize: 13, lineHeight: 17 },
   counter: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  spacer: { flex: 1 },
+  avatarWrap: { borderRadius: AVATAR_SIZE, borderWidth: 2 },
+  avatarOverlap: { marginLeft: -20 },
+  overflowBadge: { width: AVATAR_SIZE + 4, height: AVATAR_SIZE + 4, alignItems: 'center', justifyContent: 'center' },
+  overflowText: { fontSize: 11, lineHeight: 14 },
 });
 
 function sameLabels(a: CardTileData['labels'], b: CardTileData['labels']) {
@@ -193,7 +240,9 @@ function sameAssignees(a: CardTileData['assignees'], b: CardTileData['assignees'
 }
 
 function areEqual(prev: CardTileProps, next: CardTileProps) {
-  if (prev.onPress !== next.onPress) return false;
+  if (prev.onPress !== next.onPress || prev.onToggleDone !== next.onToggleDone || prev.tinted !== next.tinted) {
+    return false;
+  }
 
   const a = prev.data.card;
   const b = next.data.card;
@@ -204,7 +253,9 @@ function areEqual(prev: CardTileProps, next: CardTileProps) {
     a.duedate !== b.duedate ||
     a.doneAt !== b.doneAt ||
     a.attachmentCount !== b.attachmentCount ||
-    a.commentsCount !== b.commentsCount
+    a.commentsCount !== b.commentsCount ||
+    a.tasks?.done !== b.tasks?.done ||
+    a.tasks?.total !== b.tasks?.total
   ) {
     return false;
   }

@@ -3,6 +3,11 @@ import { saveAccount, loadAccounts, deleteAccount, getActiveAccountId, setActive
 import { storage } from '../../src/storage';
 import type { Account } from '../../src/types';
 
+const mockRevoke = jest.fn(async (_account: unknown) => undefined);
+jest.mock('../../src/services/nextcloud/nextcloud', () => ({
+  fetchUserInfo: jest.fn(),
+  revokeAppPassword: (revoked: unknown) => mockRevoke(revoked),
+}));
 jest.mock('expo-secure-store');
 jest.mock('@react-native-async-storage/async-storage', () =>
   require('@react-native-async-storage/async-storage/jest/async-storage-mock')
@@ -138,7 +143,6 @@ describe('deleteAccount pin revocation', () => {
       if (key === 'account_acc-1') {
         return JSON.stringify(account);
       }
-      // Return malformed JSON for account_acc-2 to make loadAccounts throw
       return 'not valid json';
     });
     mockSecureStore.deleteItemAsync.mockResolvedValue();
@@ -176,5 +180,43 @@ describe('activeAccountId', () => {
   it('returns null when nothing set', async () => {
     const id = await getActiveAccountId();
     expect(id).toBeNull();
+  });
+});
+
+describe('deleteAccount and the app password', () => {
+  const owned: Account = { ...account, ownsAppPassword: true };
+
+  beforeEach(() => {
+    mockSecureStore.deleteItemAsync.mockResolvedValue();
+    storage.set('account_ids', JSON.stringify(['acc-1']));
+    storage.set('cert_pins', JSON.stringify({ 'cloud.example.com:443': ['AA:BB'] }));
+  });
+
+  it('revokes a password the app created, while the certificate is still trusted', async () => {
+    mockSecureStore.getItemAsync.mockResolvedValue(JSON.stringify(owned));
+    let pinsDuringRevoke = '';
+    mockRevoke.mockImplementationOnce(async () => {
+      pinsDuringRevoke = storage.getString('cert_pins') ?? '';
+      return undefined;
+    });
+
+    await deleteAccount('acc-1');
+
+    expect(mockRevoke).toHaveBeenCalledWith(owned);
+    expect(pinsDuringRevoke).toContain('AA:BB');
+    expect(JSON.parse(storage.getString('cert_pins') ?? '{}')).toEqual({});
+  });
+
+  it('leaves a password typed by hand alone, since other clients may share it', async () => {
+    mockSecureStore.getItemAsync.mockResolvedValue(JSON.stringify(account));
+    await deleteAccount('acc-1');
+    expect(mockRevoke).not.toHaveBeenCalled();
+  });
+
+  it('removes the account even when the revocation fails', async () => {
+    mockSecureStore.getItemAsync.mockResolvedValue(JSON.stringify(owned));
+    mockRevoke.mockRejectedValueOnce(new Error('offline'));
+    await deleteAccount('acc-1');
+    expect(JSON.parse(storage.getString('account_ids') ?? '[]')).toEqual([]);
   });
 });

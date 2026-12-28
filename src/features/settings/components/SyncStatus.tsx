@@ -2,17 +2,21 @@ import { Q } from '@nozbe/watermelondb';
 import { useEffect, useMemo, useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { useTheme } from 'expo-router';
+import { RotateCw, Trash2 } from 'lucide-react-native';
 
 import { useDatabase } from '@/database/DatabaseProvider';
 import type OutboxEntry from '@/database/models/OutboxEntry';
 import { safeWrite } from '@/database/utils/safeTransaction';
+import { useActiveAccount } from '@/hooks/useAccounts';
 import { useAccountStore } from '@/stores/accountStore';
 import { useUiStore } from '@/stores/uiStore';
 import { OUTBOX_FAILED, OUTBOX_QUEUED } from '@/sync/outbox/enqueue';
+import { discardEntry } from '@/sync/outbox/discard';
 import { markLocalWrite } from '@/sync/localWrites';
 import { describeMutationError } from '@/services/shared/errors';
 import { subjectKey, subjectOf, type SubjectRef } from '../syncLabels';
-import { Item, List, SectionHeader, Stack, Typography } from '@/ui/components';
+import { Button, IconButton, Item, List, SectionHeader, Stack, Typography } from '@/ui/components';
 
 function useSubjectTitles(refs: SubjectRef[]): Map<string, string> {
   const database = useDatabase();
@@ -28,7 +32,7 @@ function useSubjectTitles(refs: SubjectRef[]): Map<string, string> {
           const record = (await database.get(ref.table).find(ref.id)) as { title?: string };
           return record.title ? ([key, record.title] as const) : null;
         } catch {
-          return null; // deleted locally (e.g. a pending delete)
+          return null;
         }
       }),
     ).then((found) => {
@@ -46,7 +50,9 @@ function useSubjectTitles(refs: SubjectRef[]): Map<string, string> {
 export function SyncStatus() {
   const { t } = useTranslation();
   const database = useDatabase();
+  const { colors } = useTheme();
   const accountId = useAccountStore((s) => s.activeAccountId);
+  const account = useActiveAccount(accountId);
   const allConflicts = useUiStore((s) => s.conflicts);
   const clearConflicts = useUiStore((s) => s.clearConflicts);
   const conflicts = allConflicts.filter((c) => c.accountId === accountId);
@@ -97,8 +103,13 @@ export function SyncStatus() {
     markLocalWrite();
   };
 
-  const discard = (entry: OutboxEntry) =>
-    safeWrite(database, () => entry.destroyPermanently(), 10000, 'syncStatus:discard');
+  const retryAll = async () => {
+    for (const entry of failed) await retry(entry);
+  };
+
+  const discard = async (entry: OutboxEntry) => {
+    if (account) await discardEntry({ db: database, account, entry });
+  };
 
   const confirmDiscard = (entry: OutboxEntry) =>
     Alert.alert(t('sync.discardTitle'), t('sync.discardMsg'), [
@@ -110,25 +121,44 @@ export function SyncStatus() {
       },
     ]);
 
-  const renderEntry = (entry: OutboxEntry, retryLabel: string) => (
-    <Item
-      key={entry.id}
-      testID={`sync-entry-${entry.id}`}
-      title={t(`sync.kinds.${entry.kind}`, { defaultValue: t('sync.kinds.unknown') })}
-      description={joinParts(
-        titleOf(subjectOf(entry.payloadJson)),
-        entry.state === OUTBOX_QUEUED && entry.attempts === 0
-          ? t('sync.waiting')
-          : describeMutationError(new Error(entry.lastError ?? '')),
-      )}
-      trailing={
-        <Stack direction="horizontal" gap={16}>
-          <Item title={t(retryLabel)} onPress={() => void retry(entry).catch(() => undefined)} />
-          <Item title={t('sync.discard')} onPress={() => confirmDiscard(entry)} />
-        </Stack>
-      }
-    />
-  );
+  const isWaiting = (entry: OutboxEntry) =>
+    entry.state === OUTBOX_QUEUED &&
+    (entry.attempts === 0 || entry.lastError?.startsWith('DeferredIntentError') === true);
+
+  const renderEntry = (entry: OutboxEntry, retryLabel: string) => {
+    const title = t(`sync.kinds.${entry.kind}`, { defaultValue: t('sync.kinds.unknown') });
+    return (
+      <Item
+        key={entry.id}
+        testID={`sync-entry-${entry.id}`}
+        title={title}
+        description={joinParts(
+          titleOf(subjectOf(entry.payloadJson)),
+          isWaiting(entry) ? t('sync.waiting') : describeMutationError(new Error(entry.lastError ?? '')),
+        )}
+        trailing={
+          <View style={styles.actions}>
+            <IconButton
+              variant="plain"
+              accessibilityRole="button"
+              accessibilityLabel={`${t(retryLabel)}: ${title}`}
+              onPress={() => void retry(entry).catch(() => undefined)}
+            >
+              <RotateCw size={20} color={colors.primary} />
+            </IconButton>
+            <IconButton
+              variant="plain"
+              accessibilityRole="button"
+              accessibilityLabel={`${t('sync.discard')}: ${title}`}
+              onPress={() => confirmDiscard(entry)}
+            >
+              <Trash2 size={20} color={colors.danger} />
+            </IconButton>
+          </View>
+        }
+      />
+    );
+  };
 
   const intro = (
     <Typography variant="caption" color="secondary" style={styles.intro}>
@@ -154,7 +184,7 @@ export function SyncStatus() {
         <View>
           <SectionHeader
             title={t('sync.conflicts')}
-            trailing={<Item title={t('sync.dismiss')} onPress={clearConflicts} />}
+            trailing={<Button variant="link" size="small" title={t('sync.dismiss')} onPress={clearConflicts} />}
           />
           <List>
             {conflicts.map((conflict, index) => (
@@ -180,7 +210,19 @@ export function SyncStatus() {
 
       {failed.length > 0 ? (
         <View>
-          <SectionHeader title={t('sync.failed')} />
+          <SectionHeader
+            title={t('sync.failed')}
+            trailing={
+              failed.length > 1 ? (
+                <Button
+                  variant="link"
+                  size="small"
+                  title={t('sync.retryAll')}
+                  onPress={() => void retryAll().catch(() => undefined)}
+                />
+              ) : undefined
+            }
+          />
           <List>{failed.map((entry) => renderEntry(entry, 'sync.retry'))}</List>
         </View>
       ) : null}
@@ -191,4 +233,5 @@ export function SyncStatus() {
 const styles = StyleSheet.create({
   page: { marginHorizontal: 16 },
   intro: { paddingHorizontal: 6 },
+  actions: { flexDirection: 'row', marginRight: -12 },
 });

@@ -58,11 +58,12 @@ jest.mock('react-native-safe-area-context', () =>
 );
 
 jest.mock('expo-router', () => {
-  const router = { push: jest.fn(), back: jest.fn(), replace: jest.fn() };
+  const router = { push: jest.fn(), back: jest.fn(), replace: jest.fn(), setParams: jest.fn() };
   return {
     ...jest.requireActual('expo-router'),
     router,
     useRouter: () => router,
+    useLocalSearchParams: jest.fn(() => ({})),
     useFocusEffect: () => {},
   };
 });
@@ -271,4 +272,16 @@ it('keeps its testID on a remote hit whose board cannot be resolved locally', ()
   renderScreen();
   fireEvent.changeText(input(), 'orphan');
   expect(screen.getByTestId('result-hit-42')).toBeTruthy();
+});
+
+it('opens already filtered on the board it was called from', () => {
+  const { useLocalSearchParams, router } = require('expo-router');
+  (useLocalSearchParams as jest.Mock).mockReturnValue({ board: 'b2' });
+
+  renderScreen();
+
+  expect(screen.getByText('Relancer le client')).toBeTruthy();
+  expect(screen.queryByText('Payer le loyer')).toBeNull();
+  expect(router.setParams).toHaveBeenCalledWith({ board: undefined });
+  (useLocalSearchParams as jest.Mock).mockReturnValue({});
 });

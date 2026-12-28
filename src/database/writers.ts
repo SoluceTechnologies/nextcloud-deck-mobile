@@ -9,7 +9,8 @@ export type CardFieldName =
   | 'color'
   | 'stackId'
   | 'order'
-  | 'archived';
+  | 'archived'
+  | 'dependentCards';
 
 export const CARD_FIELD_NAMES: readonly CardFieldName[] = [
   'title',
@@ -21,6 +22,7 @@ export const CARD_FIELD_NAMES: readonly CardFieldName[] = [
   'stackId',
   'order',
   'archived',
+  'dependentCards',
 ];
 
 export type CardWriteContext = {
@@ -102,10 +104,12 @@ export function writeCardRow(row: Row, remote: DeckCard, ctx: CardWriteContext):
   row.createdAt = remote.createdAt;
   row.attachmentCount = remote.attachmentCount;
   row.commentsCount = remote.commentsCount;
-  row.dependentCardsJson = JSON.stringify(remote.dependentCardIds);
   row.pending = false;
   row.lastModified = remote.lastModified;
 
+  if (!isProtected(ctx, 'dependentCards')) {
+    row.dependentCardsJson = JSON.stringify(remote.dependentCardIds);
+  }
   if (!isProtected(ctx, 'stackId')) row.stackId = ctx.stackLocalId;
   if (!isProtected(ctx, 'order')) row.order = remote.order;
   if (!isProtected(ctx, 'title')) row.title = remote.title;
@@ -130,8 +134,8 @@ export function cardUnchanged(row: Row, remote: DeckCard, ctx: CardWriteContext)
     row.lastModified === remote.lastModified &&
     row.attachmentCount === remote.attachmentCount &&
     row.commentsCount === remote.commentsCount &&
-    row.dependentCardsJson === JSON.stringify(remote.dependentCardIds) &&
     row.pending === false &&
+    same('dependentCards', row.dependentCardsJson, JSON.stringify(remote.dependentCardIds)) &&
     same('stackId', row.stackId, ctx.stackLocalId) &&
     same('order', row.order, remote.order) &&
     same('title', row.title, remote.title) &&
@@ -210,6 +214,7 @@ export function serverValuesOf(
     stackId: remote.stackRemoteId,
     order: remote.order,
     archived: remote.archived,
+    dependentCards: remote.dependentCardIds,
   };
 
   const picked: Record<string, unknown> = {};

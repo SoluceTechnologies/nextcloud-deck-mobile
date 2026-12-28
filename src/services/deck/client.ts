@@ -19,7 +19,6 @@ export type DeckRequestOptions = {
   body?: unknown;
   sinceMs?: number;
   etag?: string | null;
-  /** Used in error messages so a failure names the caller. */
   context: string;
 };
 
@@ -55,6 +54,14 @@ function basicAuth(account: DeckAccount): string {
   return 'Basic ' + btoa(`${account.username}:${account.appPassword}`);
 }
 
+export function deckHeaders(account: DeckAccount): Record<string, string> {
+  return {
+    Authorization: basicAuth(account),
+    'OCS-APIRequest': 'true',
+    Accept: 'application/json',
+  };
+}
+
 function unwrap<T>(parsed: unknown, api: 'rest' | 'ocs'): T {
   if (api === 'ocs' && parsed && typeof parsed === 'object' && 'ocs' in parsed) {
     return (parsed as { ocs: { data: T } }).ocs.data;
@@ -70,11 +77,7 @@ export async function deckRequest<T>(
   const url =
     api === 'ocs' ? deckOcsUrl(account.baseUrl, opts.path) : deckRestUrl(account.baseUrl, opts.path);
 
-  const headers: Record<string, string> = {
-    Authorization: basicAuth(account),
-    'OCS-APIRequest': 'true',
-    Accept: 'application/json',
-  };
+  const headers = deckHeaders(account);
   if (opts.body !== undefined) headers['Content-Type'] = 'application/json';
   if (opts.sinceMs !== undefined) headers['If-Modified-Since'] = toImfFixdate(opts.sinceMs);
   if (opts.etag) headers['If-None-Match'] = opts.etag;

@@ -81,6 +81,12 @@ const config: ExpoConfig = {
             },
         ],
         [
+            'expo-image-picker',
+            {
+                photosPermission: 'Deck attaches the photos and videos you choose to your cards.',
+            },
+        ],
+        [
             'expo-splash-screen',
             {
                 image: './assets/splash-icon.png',

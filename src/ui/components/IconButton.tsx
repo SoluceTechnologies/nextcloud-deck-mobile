@@ -17,6 +17,7 @@ interface IconButtonProps extends AccessibilityProps {
   children?: React.ReactNode;
   hapticFeedback?: Haptics.ImpactFeedbackStyle | null;
   testID?: string;
+  hitSlop?: number;
 }
 
 function IconButton({
@@ -30,6 +31,7 @@ function IconButton({
 
   return (
     <AnimatedPressable
+      accessibilityRole="button"
       {...accessibility}
       onPress={onPress}
       disabled={disabled}

@@ -70,6 +70,9 @@ function Button({
 
   return (
     <AnimatedPressable
+      accessibilityRole="button"
+      accessibilityLabel={typeof label === 'string' ? label : undefined}
+      accessibilityState={{ disabled: disabled || loading, busy: loading }}
       {...rest}
       hapticFeedback={hapticFeedback ?? undefined}
       animated={!disableAnimation && !disabled}

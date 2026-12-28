@@ -17,7 +17,7 @@ export function SettingsPage({ title, children }: Props) {
 
   return (
     <ViewContainer>
-      <SafeAreaView edges={['top']} style={styles.flex}>
+      <SafeAreaView edges={['top', 'left', 'right']} style={styles.flex}>
         <View style={styles.column}>
           <ScreenHeader title={title} onBack={() => router.back()} />
         </View>
