@@ -13,6 +13,7 @@ interface SettingsState {
   language: AppLanguage;
   hapticsEnabled: boolean;
   reduceMotion: boolean;
+  cardTrash: boolean;
   boardLayout: BoardLayout;
   ganttScale: GanttScale;
   startScreen: Record<string, StartScreen>;
@@ -21,6 +22,7 @@ interface SettingsState {
   setLanguage: (lang: AppLanguage) => void;
   setHapticsEnabled: (v: boolean) => void;
   setReduceMotion: (v: boolean) => void;
+  setCardTrash: (v: boolean) => void;
   setBoardLayout: (layout: BoardLayout) => void;
   setGanttScale: (scale: GanttScale) => void;
   setStartScreen: (accountId: string, screen: StartScreen) => void;
@@ -34,6 +36,7 @@ export const useSettingsStore = create<SettingsState>()(
       language: getInitialLanguage(),
       hapticsEnabled: true,
       reduceMotion: false,
+      cardTrash: false,
       boardLayout: 'board',
       ganttScale: 'week',
       startScreen: {},
@@ -42,6 +45,7 @@ export const useSettingsStore = create<SettingsState>()(
       setLanguage: (lang) => set({ language: lang }),
       setHapticsEnabled: (v) => set({ hapticsEnabled: v }),
       setReduceMotion: (v) => set({ reduceMotion: v }),
+      setCardTrash: (v) => set({ cardTrash: v }),
       setBoardLayout: (layout) => set({ boardLayout: layout }),
       setGanttScale: (scale) => set({ ganttScale: scale }),
       setStartScreen: (accountId, screen) =>
@@ -63,6 +67,7 @@ export const useSettingsStore = create<SettingsState>()(
         language: state.language,
         hapticsEnabled: state.hapticsEnabled,
         reduceMotion: state.reduceMotion,
+        cardTrash: state.cardTrash,
         boardLayout: state.boardLayout,
         ganttScale: state.ganttScale,
         startScreen: state.startScreen,

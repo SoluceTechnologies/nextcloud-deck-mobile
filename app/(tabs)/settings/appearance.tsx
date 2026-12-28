@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import { useSettingsStore, type ThemePreference } from '@/stores/settingsStore';
 import { SettingsPage } from '@/features/settings/components/SettingsPage';
+import { ToggleRow } from '@/features/settings/components/ToggleRow';
 import { LanguageSheet } from '@/components/LanguageSheet';
 import { Chip, Spinner, Stack, Typography } from '@/ui/components';
 
@@ -19,6 +20,8 @@ export default function AppearanceSettingsScreen() {
   const { t } = useTranslation();
   const themePreference = useSettingsStore((s) => s.themePreference);
   const setThemePreference = useSettingsStore((s) => s.setThemePreference);
+  const cardTrash = useSettingsStore((s) => s.cardTrash);
+  const setCardTrash = useSettingsStore((s) => s.setCardTrash);
 
   const [pendingTheme, setPendingTheme] = useState(themePreference);
   useEffect(() => { setPendingTheme(themePreference); }, [themePreference]);
@@ -49,6 +52,15 @@ export default function AppearanceSettingsScreen() {
       <Stack card gap={12} padding={16} hAlign="stretch" style={cardOuter}>
         <Typography variant="body1">{t('common.language')}</Typography>
         <LanguageSheet />
+      </Stack>
+
+      <Stack card gap={12} padding={16} hAlign="stretch" style={cardOuter}>
+        <ToggleRow
+          label={t('settings.cardTrash')}
+          hint={t('settings.cardTrashHint')}
+          value={cardTrash}
+          onValueChange={setCardTrash}
+        />
       </Stack>
     </SettingsPage>
   );

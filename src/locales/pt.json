@@ -70,6 +70,8 @@
     "themeSystem": "Sistema",
     "themeLight": "Claro",
     "themeDark": "Escuro",
+    "cardTrash": "Lixo nos cartões",
+    "cardTrashHint": "Mostra um caixote do lixo em cada cartão de um quadro. Um toque abre-o, outro elimina o cartão.",
     "accounts": "Contas",
     "addAccount": "+ Adicionar conta",
     "removeTitle": "Remover conta",

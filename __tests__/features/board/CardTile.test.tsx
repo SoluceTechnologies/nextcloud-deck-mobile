@@ -1,8 +1,10 @@
-import { render, screen, fireEvent } from '@testing-library/react-native';
+import { act, render, screen, fireEvent } from '@testing-library/react-native';
+import { Trash2 } from 'lucide-react-native';
 
 import { ThemeWrapper } from '../../helpers/theme';
 import { lightTheme } from '../../../src/theme';
-import { CardTile, toCardTileCard } from '../../../src/features/board/components/CardTile';
+import { CardTile, toCardTileCard, TRASH_OPEN_MS } from '../../../src/features/board/components/CardTile';
+import { TrashOpen } from '../../../src/features/board/components/TrashOpen';
 
 const mockUseTranslation = jest.fn(() => ({
   t: (k: string, o?: any) => (o?.count != null ? `${k}:${o.count}` : k),
@@ -196,4 +198,55 @@ it('lets a screen reader mark the card done, since its checkbox is inside the ca
   expect(tile.props.accessibilityActions).toEqual([{ name: 'toggleDone', label: 'card.markDone' }]);
   fireEvent(tile, 'accessibilityAction', { nativeEvent: { actionName: 'toggleDone' } });
   expect(onToggleDone).toHaveBeenCalled();
+});
+
+describe('the trash can', () => {
+  const setup = () => {
+    const onPress = jest.fn();
+    const onDelete = jest.fn();
+    render(<CardTile data={data() as never} onPress={onPress} onDelete={onDelete} />, { wrapper: ThemeWrapper });
+    return { onPress, onDelete };
+  };
+  const tapTrash = () => fireEvent.press(screen.getByTestId('card-trash-c1'));
+
+  it('is absent unless the card can be deleted from its tile', () => {
+    render(<CardTile data={data() as never} onPress={jest.fn()} />, { wrapper: ThemeWrapper });
+    expect(screen.queryByTestId('card-trash-c1')).toBeNull();
+  });
+
+  it('opens on the first tap and deletes on the second, without opening the card', () => {
+    const { onPress, onDelete } = setup();
+    expect(screen.UNSAFE_getByType(Trash2)).toBeTruthy();
+    tapTrash();
+    expect(screen.UNSAFE_getByType(TrashOpen)).toBeTruthy();
+    expect(screen.getByLabelText('card.confirmDelete: Payer le loyer')).toBeTruthy();
+    expect(onDelete).not.toHaveBeenCalled();
+    tapTrash();
+    expect(onDelete).toHaveBeenCalledTimes(1);
+    expect(onPress).not.toHaveBeenCalled();
+  });
+
+  it('closes by itself, so that a later tap does not delete', () => {
+    jest.useFakeTimers();
+    const { onDelete } = setup();
+    tapTrash();
+    act(() => jest.advanceTimersByTime(TRASH_OPEN_MS));
+    expect(screen.UNSAFE_getByType(Trash2)).toBeTruthy();
+    tapTrash();
+    expect(onDelete).not.toHaveBeenCalled();
+    screen.unmount();
+    jest.useRealTimers();
+  });
+
+  it('asks a screen reader for the same two steps', () => {
+    const { onDelete } = setup();
+    const tile = () => screen.getAllByRole('button')[0];
+    const activate = () => fireEvent(tile(), 'accessibilityAction', { nativeEvent: { actionName: 'delete' } });
+    expect(tile().props.accessibilityActions).toEqual([{ name: 'delete', label: 'card.menu.delete' }]);
+    activate();
+    expect(tile().props.accessibilityActions).toEqual([{ name: 'delete', label: 'card.confirmDelete' }]);
+    expect(onDelete).not.toHaveBeenCalled();
+    activate();
+    expect(onDelete).toHaveBeenCalledTimes(1);
+  });
 });

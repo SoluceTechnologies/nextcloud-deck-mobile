@@ -32,6 +32,7 @@ export interface StackColumnProps {
   draggable?: boolean;
   reorderable?: boolean;
   onOpenMenu?: (stackId: string) => void;
+  onDeleteCard?: (cardId: string) => void;
 }
 
 function StackColumnImpl({
@@ -43,6 +44,7 @@ function StackColumnImpl({
   draggable,
   reorderable,
   onOpenMenu,
+  onDeleteCard,
 }: StackColumnProps) {
   const { t } = useTranslation();
   const { colors, radius } = useTheme();
@@ -51,13 +53,21 @@ function StackColumnImpl({
   const onCardPressRef = useRef(onCardPress);
   onCardPressRef.current = onCardPress;
   const pressHandlers = useRef(new Map<string, () => void>());
+  const onDeleteCardRef = useRef(onDeleteCard);
+  onDeleteCardRef.current = onDeleteCard;
+  const deleteHandlers = useRef(new Map<string, () => void>());
+  const deletable = onDeleteCard !== undefined;
   const liveIds = new Set(cards.map((data) => data.card.id));
   for (const id of pressHandlers.current.keys()) {
-    if (!liveIds.has(id)) pressHandlers.current.delete(id);
+    if (!liveIds.has(id)) {
+      pressHandlers.current.delete(id);
+      deleteHandlers.current.delete(id);
+    }
   }
   for (const id of liveIds) {
     if (!pressHandlers.current.has(id)) {
       pressHandlers.current.set(id, () => onCardPressRef.current(id));
+      deleteHandlers.current.set(id, () => onDeleteCardRef.current?.(id));
     }
   }
 
@@ -112,8 +122,9 @@ function StackColumnImpl({
   const renderItem = useCallback(
     ({ item }: ListRenderItemInfo<CardTileData>) => {
       const onPress = pressHandlers.current.get(item.card.id)!;
+      const onDelete = deletable ? deleteHandlers.current.get(item.card.id) : undefined;
       if (!draggableRef.current) {
-        return <CardTile data={item} onPress={onPress} />;
+        return <CardTile data={item} onPress={onPress} onDelete={onDelete} />;
       }
       return (
         <View
@@ -122,11 +133,17 @@ function StackColumnImpl({
             pushColumnState();
           }}
         >
-          <DraggableCard data={item} stackId={stackIdRef.current} gap={LIST_GAP} onPress={onPress} />
+          <DraggableCard
+            data={item}
+            stackId={stackIdRef.current}
+            gap={LIST_GAP}
+            onPress={onPress}
+            onDelete={onDelete}
+          />
         </View>
       );
     },
-    [pushColumnState],
+    [pushColumnState, deletable],
   );
   const keyExtractor = useCallback((item: CardTileData) => item.card.id, []);
   const handleAddCard = useCallback(() => onAddCard?.(stack.id), [onAddCard, stack.id]);

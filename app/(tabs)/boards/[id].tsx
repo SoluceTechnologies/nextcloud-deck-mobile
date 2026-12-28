@@ -63,6 +63,7 @@ export default function BoardScreen() {
   const setLayout = useSettingsStore((s) => s.setBoardLayout);
   const ganttScale = useSettingsStore((s) => s.ganttScale);
   const setGanttScale = useSettingsStore((s) => s.setGanttScale);
+  const cardTrash = useSettingsStore((s) => s.cardTrash);
   const [filters, setFilters] = useState<BoardFilters>(NO_FILTERS);
   const [addVisible, setAddVisible] = useState(false);
   const { labelsByCard, assigneesByCard } = useBoardCardRelations(accountId, boardLocalId);
@@ -139,6 +140,15 @@ export default function BoardScreen() {
     setMenuVisible(true);
   }, []);
 
+  const handleDeleteCard = useCallback(
+    (cardId: string) => {
+      const card = cards.find((c) => c.id === cardId);
+      if (card) void cardActions.remove(card).catch(() => undefined);
+    },
+    [cards, cardActions],
+  );
+  const onDeleteCard = board?.canEdit && cardTrash ? handleDeleteCard : undefined;
+
   const columnWidth = columnWidthFor(windowWidth);
 
   const online = useIsOnline();
@@ -159,10 +169,14 @@ export default function BoardScreen() {
           draggable={board?.canEdit}
           reorderable={board?.canManage}
           onOpenMenu={board?.canEdit ? handleOpenMenu : undefined}
+          onDeleteCard={onDeleteCard}
         />
       </StackSlot>
     ),
-    [anchors, cardTilesByStack, columnWidth, handleCardPress, handleAddCard, handleOpenMenu, board?.canEdit, board?.canManage],
+    [
+      anchors, cardTilesByStack, columnWidth, handleCardPress, handleAddCard, handleOpenMenu, onDeleteCard,
+      board?.canEdit, board?.canManage,
+    ],
   );
 
   const handleDrop = useCallback(
@@ -310,13 +324,14 @@ export default function BoardScreen() {
               empty={empty}
               onOpenCard={handleCardPress}
               onToggleDone={board.canEdit ? handleToggleDone : undefined}
+              onDeleteCard={onDeleteCard}
               onAddCard={board.canEdit ? handleAddCard : undefined}
               onOpenMenu={board.canEdit ? handleOpenMenu : undefined}
               onAddList={addList}
               initialStackId={initialStackId}
             />
           </SafeAreaView>
-          <DragOverlay tinted checkbox />
+          <DragOverlay tinted checkbox trash={onDeleteCard !== undefined} />
         </DragProvider>
       ) : (
       <DragProvider
@@ -338,7 +353,7 @@ export default function BoardScreen() {
           onAddList={filtered ? undefined : addList}
           initialStackId={initialStackId}
         />
-        <DragOverlay />
+        <DragOverlay trash={onDeleteCard !== undefined} />
       </DragProvider>
       )}
 
