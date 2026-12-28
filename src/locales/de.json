@@ -268,7 +268,6 @@
     "noFiles": "Keine Dateien",
     "preview": {
       "unsupported": "Diese Datei kann in der App nicht angezeigt werden.",
-      "tooLarge": "Diese Datei ist zu groß für eine Vorschau hier.",
       "failed": "Diese Datei konnte nicht geladen werden.",
       "openExternally": "Außerhalb der App öffnen"
     },
@@ -350,7 +349,13 @@
     "documents": "Dateien",
     "addFiles": "Dateien hinzufügen",
     "editDescription": "Beschreibung bearbeiten",
-    "addAttachment": "Hinzufügen"
+    "addAttachment": "Hinzufügen",
+    "removeFile": {
+      "title": "Diese Datei entfernen?",
+      "keeps": "„{{name}}“ wird für alle von der Karte entfernt. Die Datei bleibt in Nextcloud Files erhalten.",
+      "deletes": "„{{name}}“ wird für alle gelöscht.",
+      "failed": "Datei konnte nicht entfernt werden"
+    }
   },
   "board": {
     "addCard": "Karte hinzufügen",

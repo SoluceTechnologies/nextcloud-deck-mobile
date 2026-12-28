@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Linking, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter, useTheme } from 'expo-router';
 import { useTranslation } from 'react-i18next';
@@ -13,7 +13,10 @@ import { useCard } from '@/database/hooks/useCard';
 import { useAccountCards, useBoards } from '@/database/hooks/useBoards';
 import { useBoardStacks } from '@/database/hooks/useBoardContent';
 import { useCardAttachments, useCardComments } from '@/database/hooks/useCardDetail';
+import { useDatabase } from '@/database/DatabaseProvider';
 import type Attachment from '@/database/models/Attachment';
+import type Card from '@/database/models/Card';
+import { safeWrite } from '@/database/utils/safeTransaction';
 import { useBoardLabels, useCardAssignees, useCardLabels } from '@/database/hooks/useCardRelations';
 import { useCardActions } from '@/features/board/hooks/useCardActions';
 import { dismissUpload, enqueueUploads, retryUpload, useUploadStore } from '@/features/card/attachmentUploads';
@@ -36,7 +39,8 @@ import {
   parseArray, participantName, participantsOf, type Participant,
 } from '@/features/card/participants';
 import { pickFiles, type FileSource } from '@/features/card/pickFiles';
-import { attachmentDownloadUrl } from '@/services/deck/attachments';
+import { deleteAttachment } from '@/services/deck/attachments';
+import { describeMutationError } from '@/services/shared/errors';
 import { useIsOnline } from '@/services/shared/network';
 import {
   Checkbox, IconButton, IconTile, Item, List, ScreenHeader, SectionHeader, Typography,
@@ -84,6 +88,8 @@ export default function CardDetailScreen() {
   const [menuVisible, setMenuVisible] = useState(false);
   const [pickerPurpose, setPickerPurpose] = useState<'move' | 'copy' | null>(null);
   const [previewing, setPreviewing] = useState<Attachment | null>(null);
+  const db = useDatabase();
+  const [removingId, setRemovingId] = useState<string | null>(null);
   const dependencies = useMemo(() => {
     const ids = parseArray<string>(card?.dependentCardsJson ?? '[]');
     return ids.map((remoteId) => {
@@ -151,12 +157,42 @@ export default function CardDetailScreen() {
     enqueueUploads({ account: activeAccount, ref: attachmentRef, cardLocalId: card.id, files, onUploaded: refresh });
   };
 
-  const openExternally = (a: Attachment) => {
+  const removeFile = async (attachment: Attachment) => {
     if (!activeAccount || !attachmentRef) return;
-    void Linking.openURL(attachmentDownloadUrl(activeAccount, attachmentRef, a)).catch(
-      () => undefined,
-    );
+    setRemovingId(attachment.id);
+    try {
+      await deleteAttachment(activeAccount, attachmentRef, attachment);
+      await safeWrite(
+        db,
+        () =>
+          db.batch([
+            attachment.prepareDestroyPermanently(),
+            card.prepareUpdate((row: Card) => {
+              row.attachmentCount = Math.max(0, row.attachmentCount - 1);
+            }),
+          ]),
+        10000,
+        'attachment:remove',
+      );
+    } catch (error) {
+      Alert.alert(t('card.removeFile.failed'), describeMutationError(error));
+    } finally {
+      setRemovingId(null);
+      refresh();
+    }
   };
+
+  const confirmRemoveFile = (attachment: Attachment) =>
+    Alert.alert(
+      t('card.removeFile.title'),
+      t(attachment.attachmentType === 'file' ? 'card.removeFile.keeps' : 'card.removeFile.deletes', {
+        name: attachment.fileName,
+      }),
+      [
+        { text: t('common.cancel'), style: 'cancel' },
+        { text: t('common.remove'), style: 'destructive', onPress: () => void removeFile(attachment) },
+      ],
+    );
 
   const toggleDone = canEdit
     ? () => void cardActions.setDone(card, !card.doneAt).catch(() => undefined)
@@ -291,6 +327,8 @@ export default function CardDetailScreen() {
               }
               onOpen={setPreviewing}
               onAdd={whenEditable((source: FileSource) => void addFiles(source).catch(() => undefined))}
+              onRemove={whenEditable(online && attachmentRef ? confirmRemoveFile : undefined)}
+              removingId={removingId}
               onRetryUpload={retryUpload}
               onDismissUpload={dismissUpload}
             />
@@ -401,7 +439,6 @@ export default function CardDetailScreen() {
         account={activeAccount}
         ref_={attachmentRef}
         onClose={() => setPreviewing(null)}
-        onOpenExternally={openExternally}
       />
       <CardPickerSheet
         visible={pickerPurpose !== null}

@@ -22,6 +22,7 @@ import okhttp3.internal.http.HttpMethod
 import okhttp3.internal.tls.OkHostnameVerifier
 import okio.BufferedSink
 import okio.source
+import java.io.File
 import java.io.FileNotFoundException
 import java.io.IOException
 import java.security.MessageDigest
@@ -112,7 +113,7 @@ class TlsTrustModule : Module() {
     }
 
     AsyncFunction("request") { params: Map<String, Any?>, promise: Promise ->
-      send(params, promise, upload = false) {
+      send(params, promise, transfer = false) {
         val method = params["method"] as? String ?: "GET"
         val bodyB64 = params["bodyBase64"] as? String
         val body = bodyB64?.let { Base64.decode(it, Base64.DEFAULT).toRequestBody(null) }
@@ -121,8 +122,14 @@ class TlsTrustModule : Module() {
       }
     }
 
+    AsyncFunction("download") { params: Map<String, Any?>, promise: Promise ->
+      send(params, promise, transfer = true, saveTo = File(requireNotNull(Uri.parse(params["fileUri"] as String).path))) {
+        "GET" to null
+      }
+    }
+
     AsyncFunction("upload") { params: Map<String, Any?>, promise: Promise ->
-      send(params, promise, upload = true) {
+      send(params, promise, transfer = true) {
         @Suppress("UNCHECKED_CAST")
         val fields = (params["fields"] as? Map<String, String>) ?: emptyMap()
         val body = MultipartBody.Builder().setType(MultipartBody.FORM)
@@ -165,16 +172,17 @@ class TlsTrustModule : Module() {
   private fun send(
     params: Map<String, Any?>,
     promise: Promise,
-    upload: Boolean,
+    transfer: Boolean,
+    saveTo: File? = null,
     methodAndBody: () -> Pair<String, RequestBody?>,
   ) {
     try {
       @Suppress("UNCHECKED_CAST")
       val headers = (params["headers"] as? Map<String, String>) ?: emptyMap()
-      val timeoutMs = (params["timeoutMs"] as? Number)?.toLong() ?: if (upload) 300000L else 20000L
+      val timeoutMs = (params["timeoutMs"] as? Number)?.toLong() ?: if (transfer) 300000L else 20000L
       val httpUrl = (params["url"] as String).toHttpUrl()
       val client = clientFor(hostKey(httpUrl)).newBuilder()
-        .callTimeout(if (upload) 0L else timeoutMs, TimeUnit.MILLISECONDS)
+        .callTimeout(if (transfer) 0L else timeoutMs, TimeUnit.MILLISECONDS)
         .readTimeout(timeoutMs, TimeUnit.MILLISECONDS)
         .writeTimeout(timeoutMs, TimeUnit.MILLISECONDS)
         .build()
@@ -188,7 +196,7 @@ class TlsTrustModule : Module() {
 
         override fun onResponse(call: Call, response: Response) {
           try {
-            response.use { promise.resolve(describe(it)) }
+            response.use { promise.resolve(describe(it, saveTo)) }
           } catch (e: Throwable) {
             fail(e, params, promise)
           }
@@ -199,14 +207,16 @@ class TlsTrustModule : Module() {
     }
   }
 
-  private fun describe(response: Response): Map<String, Any> {
+  private fun describe(response: Response, saveTo: File?): Map<String, Any> {
+    val saved = saveTo != null && response.isSuccessful
+    if (saved) saveTo!!.outputStream().use { output -> response.body?.byteStream()?.copyTo(output) }
     val headers = HashMap<String, String>()
     response.headers.forEach { headers[it.first] = it.second }
     return mapOf(
       "type" to "response",
       "status" to response.code,
       "headers" to headers,
-      "bodyBase64" to Base64.encodeToString(response.body?.bytes() ?: ByteArray(0), Base64.NO_WRAP),
+      "bodyBase64" to if (saved) "" else Base64.encodeToString(response.body?.bytes() ?: ByteArray(0), Base64.NO_WRAP),
     )
   }
 

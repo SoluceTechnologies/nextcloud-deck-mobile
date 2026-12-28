@@ -167,35 +167,47 @@ export async function trustedFetch(url: string, init: Init = {}): Promise<Truste
     throw new Error('Network request failed');
 }
 
-const UPLOAD_TIMEOUT_MS = 300_000;
+const TRANSFER_TIMEOUT_MS = 300_000;
 
 export type UploadInit = {
     headers: Record<string, string>;
     fields: Record<string, string>;
     file: { uri: string; name: string; mimeType: string };
-    timeoutMs?: number;
 };
 
-export async function trustedUpload(url: string, init: UploadInit): Promise<TrustedResponse> {
+async function transfer(url: string, start: () => Promise<NativeResult>): Promise<TrustedResponse> {
     if (!isCleartextAllowed(url)) {
         throw new CleartextNotConsentedError(hostKeyFromUrl(url));
     }
 
     let result: NativeResult;
     try {
-        result = await TlsTrust.upload({
+        result = await start();
+    } catch (error) {
+        console.warn('[trustedFetch] transfer failed', url, error);
+        throw new Error('Network request failed');
+    }
+    if (result.type === 'untrusted_cert') throw new UntrustedCertError(result);
+    return buildResponse(result);
+}
+
+export function trustedUpload(url: string, init: UploadInit): Promise<TrustedResponse> {
+    return transfer(url, () =>
+        TlsTrust.upload({
             url,
             headers: init.headers,
             fields: init.fields,
             fileUri: init.file.uri,
             fileName: init.file.name,
             mimeType: init.file.mimeType,
-            timeoutMs: init.timeoutMs ?? UPLOAD_TIMEOUT_MS,
-        });
-    } catch (error) {
-        console.warn('[trustedUpload] upload failed', url, error);
-        throw new Error('Network request failed');
-    }
-    if (result.type === 'untrusted_cert') throw new UntrustedCertError(result);
-    return buildResponse(result);
+            timeoutMs: TRANSFER_TIMEOUT_MS,
+        }),
+    );
+}
+
+export function trustedDownload(
+    url: string,
+    init: { headers: Record<string, string>; fileUri: string },
+): Promise<TrustedResponse> {
+    return transfer(url, () => TlsTrust.download({ url, ...init, timeoutMs: TRANSFER_TIMEOUT_MS }));
 }

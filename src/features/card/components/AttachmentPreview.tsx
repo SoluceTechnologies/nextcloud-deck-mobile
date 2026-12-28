@@ -1,17 +1,20 @@
 import { useState } from 'react';
-import { Modal, StyleSheet, View } from 'react-native';
+import { Alert, Modal, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { ExternalLink, X } from 'lucide-react-native';
+import WebView from 'react-native-webview';
 
 import type Attachment from '@/database/models/Attachment';
-import { useAttachmentPreview } from '@/features/card/hooks/useAttachmentPreview';
+import { describeMutationError } from '@/services/shared/errors';
 import type { CardRemoteRef } from '@/sync/outbox/types';
 import type { Account } from '@/types';
-import { Button, Icon, IconButton, ScreenHeader, Spinner, Typography, ViewContainer } from '@/ui/components';
+import { Button, IconButton, Spinner, Typography, ViewContainer } from '@/ui/components';
 
+import { openFile, saveAttachment } from '../attachmentFile';
+import { useAttachmentPreview } from '../hooks/useAttachmentPreview';
 import { formatSize } from './AttachmentsSection';
 import { ZoomableImage } from './ZoomableImage';
 
@@ -20,34 +23,31 @@ export interface AttachmentPreviewProps {
   account: Account | null;
   ref_: CardRemoteRef | null;
   onClose: () => void;
-  onOpenExternally: (attachment: Attachment) => void;
 }
 
-export function AttachmentPreview({
-  attachment,
-  account,
-  ref_,
-  onClose,
-  onOpenExternally,
-}: AttachmentPreviewProps) {
+export function AttachmentPreview({ attachment, account, ref_, onClose }: AttachmentPreviewProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const state = useAttachmentPreview(account, ref_, attachment);
-  const [decodeFailed, setDecodeFailed] = useState(false);
+  const [broken, setBroken] = useState(false);
+  const [opening, setOpening] = useState(false);
 
-  const fallbackMessage =
-    state.status === 'tooLarge'
-      ? t('card.preview.tooLarge')
-      : state.status === 'failed' || decodeFailed
-        ? t('card.preview.failed')
-        : t('card.preview.unsupported');
+  const failed = state.status === 'failed' || broken;
+  const shown = state.status === 'ready' && !broken;
 
-  const showFallback =
-    state.status === 'unsupported' ||
-    state.status === 'tooLarge' ||
-    state.status === 'failed' ||
-    decodeFailed;
+  const open = async () => {
+    if (!attachment || !account || !ref_ || opening) return;
+    setOpening(true);
+    try {
+      const uri = state.status === 'ready' ? state.uri : await saveAttachment(account, ref_, attachment);
+      await openFile(uri, attachment.mime, attachment.fileName);
+    } catch (error) {
+      Alert.alert(t('card.preview.failed'), describeMutationError(error));
+    } finally {
+      setOpening(false);
+    }
+  };
 
   return (
     <Modal
@@ -63,65 +63,85 @@ export function AttachmentPreview({
           <View
             style={[
               styles.flex,
-              {
-                paddingTop: insets.top,
-                paddingBottom: insets.bottom,
-                paddingLeft: insets.left,
-                paddingRight: insets.right,
-              },
+              { paddingTop: insets.top, paddingLeft: insets.left, paddingRight: insets.right },
             ]}
           >
-            <ScreenHeader
-              title={attachment?.fileName}
-              left={
+            <View style={[styles.toolbar, { borderBottomColor: colors.border }]}>
+              <IconButton
+                variant="ghost"
+                round
+                size={40}
+                testID="preview-close"
+                accessibilityLabel={t('common.close')}
+                onPress={onClose}
+              >
+                <X size={22} color={colors.text} />
+              </IconButton>
+              <Typography weight="600" numberOfLines={1} ellipsizeMode="middle" accessibilityRole="header" style={styles.title}>
+                {attachment?.fileName}
+              </Typography>
+              {shown ? (
                 <IconButton
                   variant="ghost"
                   round
                   size={40}
-                  testID="preview-close"
-                  accessibilityLabel={t('common.close')}
-                  onPress={onClose}
+                  testID="preview-open-externally"
+                  accessibilityLabel={t('card.preview.openExternally')}
+                  disabled={opening}
+                  onPress={open}
                 >
-                  <X size={22} color={colors.text} />
+                  <ExternalLink size={20} color={colors.text} />
                 </IconButton>
-              }
-            />
-
-            <View style={styles.body}>
-              {state.status === 'loading' ? <Spinner testID="preview-spinner" /> : null}
-
-              {state.status === 'ready' && !decodeFailed ? (
-                <ZoomableImage
-                  testID="preview-image"
-                  uri={state.uri}
-                  onError={() => setDecodeFailed(true)}
-                />
-              ) : null}
-
-              {showFallback ? (
-                <View style={styles.fallback}>
-                  <Typography testID="preview-fallback" color="secondary" align="center">
-                    {fallbackMessage}
-                  </Typography>
-                  {attachment ? (
-                    <Typography variant="caption" color="secondary" align="center">
-                      {`${attachment.mime} · ${formatSize(attachment.size)}`}
-                    </Typography>
-                  ) : null}
-                </View>
-              ) : null}
+              ) : (
+                <View style={styles.spacer} />
+              )}
             </View>
 
-            {attachment ? (
-              <Button
-                testID="preview-open-externally"
-                variant="secondary"
-                icon={<Icon size={18}><ExternalLink /></Icon>}
-                title={t('card.preview.openExternally')}
-                style={styles.action}
-                onPress={() => onOpenExternally(attachment)}
+            {state.status === 'ready' && state.kind === 'document' && !broken ? (
+              <WebView
+                testID="preview-document"
+                source={{ uri: state.uri }}
+                originWhitelist={['file://*']}
+                allowingReadAccessToURL={state.uri}
+                javaScriptEnabled={false}
+                startInLoadingState
+                renderLoading={() => (
+                  <View style={[StyleSheet.absoluteFill, styles.loading, { backgroundColor: colors.background }]}>
+                    <Spinner />
+                  </View>
+                )}
+                onError={() => setBroken(true)}
+                style={styles.flex}
               />
-            ) : null}
+            ) : (
+              <View style={[styles.body, { paddingBottom: insets.bottom + 16 }]}>
+                {state.status === 'loading' ? <Spinner testID="preview-spinner" /> : null}
+                {state.status === 'ready' && !broken ? (
+                  <ZoomableImage testID="preview-image" uri={state.uri} onError={() => setBroken(true)} />
+                ) : null}
+                {attachment && (failed || state.status === 'unsupported') ? (
+                  <View testID="preview-fallback" style={styles.fallback}>
+                    <Typography color="secondary" align="center">
+                      {t(failed ? 'card.preview.failed' : 'card.preview.unsupported')}
+                    </Typography>
+                    <Typography variant="caption" color="secondary" align="center">
+                      {formatSize(attachment.size)}
+                    </Typography>
+                    <Button
+                      testID="preview-open-externally"
+                      variant="secondary"
+                      size="small"
+                      inline
+                      icon={<ExternalLink size={18} color={colors.primary} />}
+                      title={t('card.preview.openExternally')}
+                      loading={opening}
+                      style={styles.open}
+                      onPress={open}
+                    />
+                  </View>
+                ) : null}
+              </View>
+            )}
           </View>
         </ViewContainer>
       </GestureHandlerRootView>
@@ -131,7 +151,18 @@ export function AttachmentPreview({
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
+  toolbar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  title: { flex: 1, textAlign: 'center' },
+  spacer: { width: 40 },
   body: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 16 },
-  fallback: { gap: 8 },
-  action: { marginHorizontal: 16, marginBottom: 12 },
+  loading: { alignItems: 'center', justifyContent: 'center' },
+  fallback: { gap: 8, alignItems: 'center' },
+  open: { alignSelf: 'center', marginTop: 8 },
 });

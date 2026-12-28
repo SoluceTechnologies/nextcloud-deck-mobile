@@ -2,7 +2,7 @@ import type { ComponentType } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useTheme } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { File, FileText, FolderOpen, Image as ImageIcon, Images, Plus, RotateCw, X } from 'lucide-react-native';
+import { File, FileText, FolderOpen, Image as ImageIcon, Images, Plus, RotateCw, Trash2, X } from 'lucide-react-native';
 
 import type Attachment from '@/database/models/Attachment';
 import { describeMutationError } from '@/services/shared/errors';
@@ -22,6 +22,8 @@ export interface AttachmentsSectionProps {
   addBlockedReason?: string;
   onOpen: (attachment: Attachment) => void;
   onAdd?: (source: FileSource) => void;
+  onRemove?: (attachment: Attachment) => void;
+  removingId?: string | null;
   onRetryUpload?: (id: string) => void;
   onDismissUpload?: (id: string) => void;
 }
@@ -46,6 +48,8 @@ export function AttachmentsSection({
   addBlockedReason,
   onOpen,
   onAdd,
+  onRemove,
+  removingId,
   onRetryUpload,
   onDismissUpload,
 }: AttachmentsSectionProps) {
@@ -150,6 +154,25 @@ export function AttachmentsSection({
                       </Typography>
                     }
                     leading={<IconTile><AttachmentIcon /></IconTile>}
+                    trailing={
+                      attachment.id === removingId ? (
+                        <View style={[styles.actions, styles.removing]}>
+                          <Spinner size="small" />
+                        </View>
+                      ) : onRemove ? (
+                        <View style={styles.actions}>
+                          <IconButton
+                            variant="plain"
+                            accessibilityLabel={`${t('common.remove')}: ${attachment.fileName}`}
+                            onPress={() => onRemove(attachment)}
+                          >
+                            <Trash2 size={18} color={colors.textTertiary} />
+                          </IconButton>
+                        </View>
+                      ) : undefined
+                    }
+                    accessibilityActions={onRemove && [{ name: 'remove', label: t('common.remove') }]}
+                    onAccessibilityAction={onRemove && (() => onRemove(attachment))}
                     onPress={() => onOpen(attachment)}
                   />
                 </View>
@@ -172,5 +195,6 @@ const styles = StyleSheet.create({
   add: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   empty: { paddingHorizontal: 6 },
   reason: { paddingHorizontal: 6, marginTop: 8 },
+  removing: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   actions: { flexDirection: 'row', marginRight: -12 },
 });

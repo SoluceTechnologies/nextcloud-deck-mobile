@@ -6,6 +6,7 @@ import {refreshAccounts} from '@/hooks/useAccounts';
 import {useAsyncAction} from '@/hooks/useAsyncAction';
 import {ClearDatabaseForAccount} from '@/database/DatabaseProvider';
 import {storage} from '@/storage';
+import {clearAttachmentFiles} from '@/features/card/attachmentFile';
 import {AccountFieldError} from '../utils/account';
 import type {Account} from '@/types';
 
@@ -45,6 +46,7 @@ export function useDeleteAccount() {
             await ClearDatabaseForAccount(id);
             await deleteAccount(id);
             storage.remove(`avatar:${id}`);
+            clearAttachmentFiles();
             const remaining = await refreshAccounts();
             return {nextActiveId: remaining.find((a) => a.id !== id)?.id ?? null};
         }, []),
