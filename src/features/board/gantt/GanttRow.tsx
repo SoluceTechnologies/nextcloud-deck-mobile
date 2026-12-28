@@ -22,6 +22,7 @@ const MIN_BAR_WIDTH = 20;
 const MIN_WIDTH_FOR_HANDLE = 44;
 const HANDLE_WIDTH = 24;
 const EDGE = 12;
+const LABEL_GAP = 6;
 const LONG_PRESS_MS = 250;
 
 export type GanttRowProps = {
@@ -163,11 +164,11 @@ function GanttRowImpl({
   });
   const beforeStyle = useAnimatedStyle(() => {
     const hidden = x + width < scrollX.value;
-    return { width: hidden ? 14 : 0, opacity: hidden ? 1 : 0 };
+    return { width: hidden ? 14 : 0, marginRight: hidden ? LABEL_GAP : 0, opacity: hidden ? 1 : 0 };
   });
   const afterStyle = useAnimatedStyle(() => {
     const hidden = x > scrollX.value + viewport;
-    return { width: hidden ? 14 : 0, opacity: hidden ? 1 : 0 };
+    return { width: hidden ? 14 : 0, marginLeft: hidden ? LABEL_GAP : 0, opacity: hidden ? 1 : 0 };
   });
 
   const pressTitle = () => {
@@ -264,11 +265,11 @@ const styles = StyleSheet.create({
   },
   grip: { width: 1.5, height: 10, borderRadius: 1, opacity: 0.55 },
   label: { position: 'absolute', left: 0, top: (ROW_HEIGHT - 36) / 2, height: 36 },
-  labelContent: { height: 36, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  labelContent: { height: 36, flexDirection: 'row', alignItems: 'center' },
   title: { flexShrink: 1, lineHeight: 17 },
   titleDone: { opacity: 0.5, textDecorationLine: 'line-through' },
   arrow: { overflow: 'hidden' },
-  people: { flexDirection: 'row' },
+  people: { flexDirection: 'row', marginLeft: LABEL_GAP },
   avatar: { borderWidth: 1.5, borderRadius: 12 },
   avatarOverlap: { marginLeft: -7 },
 });

@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { ScrollView, Text } from 'react-native';
+import { ScrollView, StyleSheet, Text } from 'react-native';
 import { State, type PanGesture } from 'react-native-gesture-handler';
 import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
 import * as Reanimated from 'react-native-reanimated';
@@ -137,4 +137,14 @@ it('keeps a quick resize when the long press of the bar gives up during it', () 
   });
   expect(onMoveDates).toHaveBeenCalledTimes(1);
   expect(Object.keys((onMoveDates as jest.Mock).mock.calls[0][1])).toEqual(['duedate']);
+});
+
+it('gives each day its own column, with the weekday above the number', () => {
+  renderGantt({ scale: 'day' });
+  const [first, second] = screen.getAllByTestId('gantt-tick').map((tick) => ({
+    text: tick.props.children, style: StyleSheet.flatten(tick.props.style),
+  }));
+  expect(first.text).toMatch(/^\S+\n\d+$/);
+  expect(first.style.width).toBeCloseTo(402 / 10);
+  expect(second.style.left - first.style.left).toBeCloseTo(first.style.width as number);
 });
