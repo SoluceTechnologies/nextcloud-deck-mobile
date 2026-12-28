@@ -177,7 +177,7 @@ export function GanttView({
         style={styles.root}
       >
         <View style={{ width: chartWidth }}>
-          <View style={[styles.ticks, { borderColor: colors.border }]}>
+          <View style={[styles.ticks, scale === 'day' && styles.dayTicks, { borderColor: colors.border }]}>
             {visibleTicks.map((tick) => (
               <Typography
                 key={tick.day}
@@ -185,7 +185,13 @@ export function GanttView({
                 variant="caption"
                 weight={tick.current ? '700' : '500'}
                 color={tick.current ? 'primary' : colors.textSecondary}
-                style={[styles.tick, { left: tick.day * pxPerDay + 6 }]}
+                align={scale === 'day' ? 'center' : undefined}
+                style={[
+                  styles.tick,
+                  scale === 'day'
+                    ? { left: tick.day * pxPerDay, width: pxPerDay }
+                    : { left: tick.day * pxPerDay + 6 },
+                ]}
               >
                 {tick.label}
               </Typography>
@@ -220,6 +226,7 @@ const styles = StyleSheet.create({
   arrow: { width: 36, height: 44, alignItems: 'center', justifyContent: 'center' },
   today: { height: 44, justifyContent: 'center' },
   ticks: { height: 28, borderBottomWidth: StyleSheet.hairlineWidth },
+  dayTicks: { height: 46 },
   tick: { position: 'absolute', top: 4, fontSize: 13, lineHeight: 18 },
   todayLine: { position: 'absolute', top: 0, bottom: 0, width: 2 },
 });

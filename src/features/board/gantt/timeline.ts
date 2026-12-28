@@ -26,7 +26,7 @@ function mondayOf(ms: number): dayjs.Dayjs {
 }
 
 function tickLabel(at: dayjs.Dayjs, scale: GanttScale): string {
-  if (scale === 'day') return at.format('dd D');
+  if (scale === 'day') return at.format('dd[\n]D');
   if (scale === 'week') return at.format('D MMM');
   return at.format(at.month() === 0 ? 'MMM YYYY' : 'MMM');
 }
