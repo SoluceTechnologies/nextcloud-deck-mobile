@@ -2,28 +2,10 @@ import { useTranslation } from 'react-i18next';
 
 import { useSettingsStore } from '@/stores/settingsStore';
 import { SettingsPage } from '@/features/settings/components/SettingsPage';
-import { Divider, Stack, Toggle, Typography } from '@/ui/components';
+import { ToggleRow } from '@/features/settings/components/ToggleRow';
+import { Divider, Stack } from '@/ui/components';
 
 const cardOuter = { marginHorizontal: 16, marginBottom: 12 };
-
-interface RowProps {
-  label: string;
-  hint: string;
-  value: boolean;
-  onValueChange: (v: boolean) => void;
-}
-
-function ToggleRow({ label, hint, value, onValueChange }: RowProps) {
-  return (
-    <Stack direction="horizontal" vAlign="center" gap={12}>
-      <Stack gap={2} style={{ flex: 1 }}>
-        <Typography variant="body1">{label}</Typography>
-        <Typography variant="caption" color="secondary">{hint}</Typography>
-      </Stack>
-      <Toggle value={value} onValueChange={onValueChange} />
-    </Stack>
-  );
-}
 
 export default function AccessibilitySettingsScreen() {
   const { t } = useTranslation();

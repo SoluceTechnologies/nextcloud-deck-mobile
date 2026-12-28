@@ -70,6 +70,8 @@
     "themeSystem": "Systeem",
     "themeLight": "Licht",
     "themeDark": "Donker",
+    "cardTrash": "Prullenbak op kaarten",
+    "cardTrashHint": "Toont een prullenbak op elke kaart van een bord. Eén tik opent hem, nog een tik verwijdert de kaart.",
     "accounts": "Accounts",
     "addAccount": "+ Account toevoegen",
     "removeTitle": "Account verwijderen",

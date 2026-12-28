@@ -19,10 +19,11 @@ export type DraggableCardProps = {
   gap: number;
   onPress: () => void;
   onToggleDone?: () => void;
+  onDelete?: () => void;
   tinted?: boolean;
 };
 
-export function DraggableCard({ data, stackId, gap, onPress, onToggleDone, tinted }: DraggableCardProps) {
+export function DraggableCard({ data, stackId, gap, onPress, onToggleDone, onDelete, tinted }: DraggableCardProps) {
   const cardId = data.card.id;
   const viewRef = useRef<View>(null);
   const { activeId, x, y, originX, originY, width, startX, startY, target, frame, setActiveData, onDrop, enabled } =
@@ -91,7 +92,7 @@ export function DraggableCard({ data, stackId, gap, onPress, onToggleDone, tinte
   return (
     <GestureDetector gesture={gesture}>
       <Reanimated.View ref={viewRef} style={style}>
-        <CardTile data={data} onPress={onPress} onToggleDone={onToggleDone} tinted={tinted} />
+        <CardTile data={data} onPress={onPress} onToggleDone={onToggleDone} onDelete={onDelete} tinted={tinted} />
       </Reanimated.View>
     </GestureDetector>
   );

@@ -57,6 +57,7 @@ export interface BoardListProps {
   empty: ReactElement;
   onOpenCard: (cardId: string) => void;
   onToggleDone?: (cardId: string) => void;
+  onDeleteCard?: (cardId: string) => void;
   onAddCard?: (stackId: string) => void;
   onOpenMenu?: (stackId: string) => void;
   onAddList?: () => void;
@@ -64,8 +65,8 @@ export interface BoardListProps {
 }
 
 export function BoardList({
-  stacks, cardsByStack, filtered, draggable, bottomInset, empty, onOpenCard, onToggleDone, onAddCard, onOpenMenu, onAddList,
-  initialStackId,
+  stacks, cardsByStack, filtered, draggable, bottomInset, empty, onOpenCard, onToggleDone, onDeleteCard, onAddCard, onOpenMenu,
+  onAddList, initialStackId,
 }: BoardListProps) {
   const { colors } = useTheme();
   const { t } = useTranslation();
@@ -216,6 +217,7 @@ export function BoardList({
           tinted: true,
           onPress: () => onOpenCard(cardId),
           onToggleDone: onToggleDone && (() => onToggleDone(cardId)),
+          onDelete: onDeleteCard && (() => onDeleteCard(cardId)),
         };
         return (
           <View style={styles.card}>
@@ -267,7 +269,7 @@ export function BoardList({
         </ShiftingHeader>
       );
     },
-    [colors, draggable, onAddCard, onOpenCard, onOpenMenu, onToggleDone, t, toggleSection],
+    [colors, draggable, onAddCard, onDeleteCard, onOpenCard, onOpenMenu, onToggleDone, t, toggleSection],
   );
 
   return (

@@ -42,6 +42,16 @@ describe('Appearance settings page', () => {
     expect(getByText('Español')).toBeTruthy();
   });
 
+  it('turns the trash can on cards on and off, off by default', () => {
+    const { getByLabelText } = render(<AppearanceSettingsScreen />, { wrapper });
+    const toggle = getByLabelText('Trash can on cards');
+    expect(toggle.props.value).toBe(false);
+    fireEvent(toggle, 'valueChange', true);
+    expect(useSettingsStore.getState().cardTrash).toBe(true);
+    fireEvent(toggle, 'valueChange', false);
+    expect(useSettingsStore.getState().cardTrash).toBe(false);
+  });
+
   it('writes the picked language to the store', () => {
     const { getByText } = render(<AppearanceSettingsScreen />, { wrapper });
     fireEvent.press(getByText('English'));

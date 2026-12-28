@@ -1,14 +1,15 @@
-import React from 'react';
-import { StyleSheet, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { type AccessibilityActionEvent, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from 'expo-router';
-import { Check, ListChecks, MessageCircle, Paperclip } from 'lucide-react-native';
+import { Check, ListChecks, MessageCircle, Paperclip, Trash2 } from 'lucide-react-native';
 import dayjs from 'dayjs';
 
 import type Card from '@/database/models/Card';
-import { AnimatedPressable, Avatar, Checkbox, Typography } from '@/ui/components';
+import { AnimatedPressable, Avatar, Checkbox, IconButton, Typography } from '@/ui/components';
 import { dueStateOf } from '@/features/card/dueState';
 import { taskProgress, type TaskProgress } from '@/features/card/markdown/taskProgress';
+import { TrashOpen } from './TrashOpen';
 
 export type CardTileCard = {
   id: string;
@@ -44,16 +45,30 @@ type CardTileProps = {
   data: CardTileData;
   onPress: () => void;
   onToggleDone?: () => void;
+  onDelete?: () => void;
   tinted?: boolean;
 };
 
 const MAX_AVATARS = 3;
 const AVATAR_SIZE = 22;
+export const TRASH_OPEN_MS = 3000;
 
-function CardTileImpl({ data, onPress, onToggleDone, tinted }: CardTileProps) {
+function CardTileImpl({ data, onPress, onToggleDone, onDelete, tinted }: CardTileProps) {
   const { t } = useTranslation();
   const { colors, radius } = useTheme();
   const { card, labels, assignees } = data;
+
+  const [trashOpen, setTrashOpen] = useState(false);
+  useEffect(() => {
+    if (!trashOpen) return undefined;
+    const id = setTimeout(() => setTrashOpen(false), TRASH_OPEN_MS);
+    return () => clearTimeout(id);
+  }, [trashOpen]);
+
+  const handleTrash = () => {
+    setTrashOpen(!trashOpen);
+    if (trashOpen) onDelete?.();
+  };
 
   const background = tinted ? colors.item : colors.surfaceRaised;
   const done = card.doneAt !== null;
@@ -70,6 +85,17 @@ function CardTileImpl({ data, onPress, onToggleDone, tinted }: CardTileProps) {
     : dueState.kind === 'upcoming' ? t('card.dueOn', { when: dayjs(dueState.at).format('D MMM') })
     : null;
 
+  const toggleLabel = t(done ? 'card.markNotDone' : 'card.markDone');
+  const trashLabel = t(trashOpen ? 'card.confirmDelete' : 'card.menu.delete');
+  const accessibilityActions = [
+    ...(onToggleDone ? [{ name: 'toggleDone', label: toggleLabel }] : []),
+    ...(onDelete ? [{ name: 'delete', label: trashLabel }] : []),
+  ];
+  const handleAccessibilityAction = ({ nativeEvent }: AccessibilityActionEvent) => {
+    if (nativeEvent.actionName === 'toggleDone') onToggleDone?.();
+    else if (nativeEvent.actionName === 'delete') handleTrash();
+  };
+
   const hasFooter =
     dueLabel != null ||
     tasks.total > 0 ||
@@ -83,10 +109,8 @@ function CardTileImpl({ data, onPress, onToggleDone, tinted }: CardTileProps) {
       accessibilityRole="button"
       accessibilityLabel={title}
       accessibilityState={{ checked: done }}
-      accessibilityActions={
-        onToggleDone && [{ name: 'toggleDone', label: t(done ? 'card.markNotDone' : 'card.markDone') }]
-      }
-      onAccessibilityAction={onToggleDone}
+      accessibilityActions={accessibilityActions}
+      onAccessibilityAction={handleAccessibilityAction}
       style={[
         styles.root,
         {
@@ -104,12 +128,12 @@ function CardTileImpl({ data, onPress, onToggleDone, tinted }: CardTileProps) {
           <Checkbox
             testID={`card-toggle-${card.id}`}
             checked={done}
-            accessibilityLabel={`${t(done ? 'card.markNotDone' : 'card.markDone')}: ${title}`}
+            accessibilityLabel={`${toggleLabel}: ${title}`}
             onPress={onToggleDone}
           />
         </View>
       ) : null}
-      <View style={[styles.body, onToggleDone && styles.bodyAfterCheckbox]}>
+      <View style={[styles.body, onToggleDone && styles.bodyAfterCheckbox, onDelete && styles.bodyBeforeTrash]}>
         <View style={styles.titleRow}>
           {done && !onToggleDone ? (
             <View testID="card-done-mark" style={styles.doneMark}>
@@ -200,6 +224,22 @@ function CardTileImpl({ data, onPress, onToggleDone, tinted }: CardTileProps) {
           </View>
         ) : null}
       </View>
+      {onDelete ? (
+        <View style={onToggleDone && styles.trashAfterCheckbox}>
+          <IconButton
+            testID={`card-trash-${card.id}`}
+            variant="plain"
+            accessibilityLabel={`${trashLabel}: ${title}`}
+            onPress={handleTrash}
+          >
+            {trashOpen ? (
+              <TrashOpen size={18} color={colors.danger} />
+            ) : (
+              <Trash2 size={18} color={colors.textTertiary} />
+            )}
+          </IconButton>
+        </View>
+      ) : null}
     </AnimatedPressable>
   );
 }
@@ -210,6 +250,8 @@ const styles = StyleSheet.create({
   checkbox: { paddingLeft: 12, paddingTop: 12 },
   body: { flex: 1, padding: 12, gap: 8 },
   bodyAfterCheckbox: { paddingTop: 14 },
+  bodyBeforeTrash: { paddingRight: 0 },
+  trashAfterCheckbox: { paddingTop: 2 },
   titleRow: { flexDirection: 'row', gap: 6 },
   title: { flexShrink: 1 },
   titleDone: { opacity: 0.5, textDecorationLine: 'line-through' },
@@ -240,7 +282,12 @@ function sameAssignees(a: CardTileData['assignees'], b: CardTileData['assignees'
 }
 
 function areEqual(prev: CardTileProps, next: CardTileProps) {
-  if (prev.onPress !== next.onPress || prev.onToggleDone !== next.onToggleDone || prev.tinted !== next.tinted) {
+  if (
+    prev.onPress !== next.onPress ||
+    prev.onToggleDone !== next.onToggleDone ||
+    prev.onDelete !== next.onDelete ||
+    prev.tinted !== next.tinted
+  ) {
     return false;
   }
 

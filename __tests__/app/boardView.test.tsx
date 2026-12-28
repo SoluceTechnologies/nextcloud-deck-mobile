@@ -45,13 +45,14 @@ const mockCardCreate = jest.fn(() => Promise.resolve());
 const mockCardMove = jest.fn(() => Promise.resolve());
 const mockCardSetDone = jest.fn(() => Promise.resolve());
 const mockCardSetArchived = jest.fn(() => Promise.resolve());
+const mockCardRemove = jest.fn(() => Promise.resolve());
 jest.mock('../../src/features/board/hooks/useCardActions', () => ({
   useCardActions: () => ({
     create: mockCardCreate,
     setDone: mockCardSetDone,
     patch: jest.fn(() => Promise.resolve()),
     setArchived: mockCardSetArchived,
-    remove: jest.fn(() => Promise.resolve()),
+    remove: mockCardRemove,
     move: mockCardMove,
     clone: jest.fn(() => Promise.resolve()),
   }),
@@ -156,7 +157,7 @@ beforeEach(() => {
   const { useIsOnline } = require('../../src/services/shared/network');
   (useIsOnline as jest.Mock).mockReturnValue(true);
   act(() => useUiStore.setState({ boardContentFetchedAt: {} }));
-  act(() => useSettingsStore.setState({ boardLayout: 'board' }));
+  act(() => useSettingsStore.setState({ boardLayout: 'board', cardTrash: false }));
 });
 
 it('shows one column per stack, in order', () => {
@@ -426,6 +427,29 @@ describe('the layouts', () => {
     expect(screen.queryByTestId('stack-column')).toBeNull();
     expect(screen.getByTestId('list-header-s1')).toBeTruthy();
     expect(useSettingsStore.getState().boardLayout).toBe('list');
+  });
+
+  it.each(['board', 'list'] as const)('deletes a card from its trash can in the %s layout, once turned on', (boardLayout) => {
+    act(() => useSettingsStore.setState({ boardLayout }));
+    renderScreen();
+    expect(screen.queryByTestId('card-trash-c1')).toBeNull();
+
+    act(() => useSettingsStore.getState().setCardTrash(true));
+    fireEvent.press(screen.getByTestId('card-trash-c1'));
+    expect(mockCardRemove).not.toHaveBeenCalled();
+    fireEvent.press(screen.getByTestId('card-trash-c1'));
+    expect(mockCardRemove.mock.calls).toEqual([[expect.objectContaining({ id: 'c1' })]]);
+  });
+
+  it.each(['board', 'list'] as const)('shows no trash can in the %s layout of a read-only board', (boardLayout) => {
+    const { useBoards } = require('../../src/database/hooks/useBoards');
+    (useBoards as jest.Mock).mockReturnValue([
+      { id: 'b1', accountId: 'a1', remoteId: 'B1', title: 'Team', color: null, archived: false, shared: false, canEdit: false, canManage: false, lastModified: 0 },
+    ]);
+    act(() => useSettingsStore.setState({ boardLayout, cardTrash: true }));
+    renderScreen();
+    expect(screen.getByText('Alpha')).toBeTruthy();
+    expect(screen.queryByTestId('card-trash-c1')).toBeNull();
   });
 
   it('shows only the chosen list as a column', () => {
