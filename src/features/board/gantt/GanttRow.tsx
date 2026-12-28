@@ -58,7 +58,7 @@ function GanttRowImpl({
 
   const moveX = useSharedValue(0);
   const growX = useSharedValue(0);
-  const lifted = useSharedValue(false);
+  const active = useSharedValue<'move' | 'grow' | null>(null);
   const resizing = useSharedValue(false);
   const labelWidth = useSharedValue(120);
   const [preview, setPreview] = useState<string | null>(null);
@@ -96,7 +96,7 @@ function GanttRowImpl({
     .enabled(editable)
     .activateAfterLongPress(LONG_PRESS_MS)
     .onStart((event) => {
-      lifted.value = true;
+      active.value = 'move';
       resizing.value = resizable && event.x > width - HANDLE_WIDTH;
       runOnJS(describe)(0, 0);
     })
@@ -114,8 +114,8 @@ function GanttRowImpl({
       runOnJS(commit)(Math.round(moveX.value / pxPerDay), Math.round(growX.value / pxPerDay));
     })
     .onFinalize((_event, success) => {
-      if (!lifted.value) return;
-      lifted.value = false;
+      if (active.value !== 'move') return;
+      active.value = null;
       if (!success) {
         moveX.value = 0;
         growX.value = 0;
@@ -131,7 +131,7 @@ function GanttRowImpl({
     .hitSlop({ left: 8, right: 12, top: 8, bottom: 8 })
     .blocksExternalGesture(scrollRef)
     .onStart(() => {
-      lifted.value = true;
+      active.value = 'grow';
       runOnJS(describe)(0, 0);
     })
     .onUpdate((event) => stretch(event.translationX))
@@ -139,8 +139,8 @@ function GanttRowImpl({
       runOnJS(commit)(0, Math.round(growX.value / pxPerDay));
     })
     .onFinalize((_event, success) => {
-      if (!lifted.value) return;
-      lifted.value = false;
+      if (active.value !== 'grow') return;
+      active.value = null;
       if (!success) {
         growX.value = 0;
         runOnJS(cancel)();
@@ -149,7 +149,7 @@ function GanttRowImpl({
 
   const barStyle = useAnimatedStyle(() => ({
     width: width + growX.value,
-    transform: [{ translateX: x + moveX.value }, { scale: lifted.value ? 1.03 : 1 }],
+    transform: [{ translateX: x + moveX.value }, { scale: active.value ? 1.03 : 1 }],
   }));
 
   const background = colors.background;

@@ -3,7 +3,7 @@ import { ScrollView, Text } from 'react-native';
 import { State, type PanGesture } from 'react-native-gesture-handler';
 import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
 import * as Reanimated from 'react-native-reanimated';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 import { GanttView } from '@/features/board/gantt/GanttView';
 import { ThemeWrapper } from '../../../helpers/theme';
@@ -120,4 +120,21 @@ it('resizes when a long press starts on the handle, and moves from anywhere else
   const [resized, moved] = (onMoveDates as jest.Mock).mock.calls.map(([, dates]) => Object.keys(dates).sort());
   expect(resized).toEqual(['duedate']);
   expect(moved).toContain('startdate');
+});
+
+it('keeps a quick resize when the long press of the bar gives up during it', () => {
+  jest.spyOn(Reanimated, 'useSharedValue').mockImplementation((initial: any) => useRef({ value: initial } as any).current);
+  const { onMoveDates } = renderGantt();
+  const callbacks = (id: string) => (getByGestureTestId(id) as any).handlers;
+  const grow = callbacks('gantt-grow-c1');
+  const move = callbacks('gantt-move-c1');
+  act(() => {
+    grow.onStart({});
+    grow.onUpdate({ translationX: 2 * (402 / 42) });
+    move.onFinalize({}, false);
+    grow.onEnd({}, true);
+    grow.onFinalize({}, true);
+  });
+  expect(onMoveDates).toHaveBeenCalledTimes(1);
+  expect(Object.keys((onMoveDates as jest.Mock).mock.calls[0][1])).toEqual(['duedate']);
 });
