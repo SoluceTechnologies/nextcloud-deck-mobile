@@ -1,4 +1,3 @@
-// __tests__/database/hooks.test.tsx
 import { renderHook, waitFor, act } from '@testing-library/react-native';
 
 import { useBoards, useBoardCards, useAccountCards } from '../../src/database/hooks/useBoards';
@@ -21,12 +20,6 @@ function makeDb(rows: any[]) {
   return { db: { get: jest.fn(() => ({ query })) }, query, observeWithColumns };
 }
 
-/**
- * `useCard` skips `.query()` entirely and observes a single row via `findAndObserve`.
- * The `observer` returned here is the live `{ next, error, complete }` object the hook
- * itself passed to `.subscribe(...)`, so a test can drive any of the three signals
- * (e.g. `observer.complete()` to simulate a server-side delete reconciling).
- */
 function makeCardDb(row: any) {
   const unsubscribe = jest.fn();
   const observer: { next: (r: any) => void; error: (e: unknown) => void; complete: () => void } = {
@@ -124,6 +117,7 @@ describe('useBoardCards', () => {
     expect(observeWithColumns).toHaveBeenCalledWith([
       'stack_id',
       'title',
+      'description',
       'order',
       'color',
       'archived',
@@ -215,11 +209,6 @@ describe('useCard', () => {
     await waitFor(() => expect(result.current).toEqual(row));
   });
 
-  // `findAndObserve` emits the SAME model instance after an in-place update,
-  // so a hook that stores the row itself hands React an identical reference
-  // and the setState bails out — the screen keeps showing the stale field.
-  // Two emissions: React still renders once before its eager same-value
-  // bail-out engages, so only the second emission tells the two apart.
   it('re-renders on every in-place update of the observed row (same reference)', () => {
     const row: any = { id: 'c-1', title: 'a' };
     const { db, observer } = makeCardDb(row);

@@ -13,7 +13,9 @@
     "errorServer": "Le serveur est temporairement indisponible. Réessayez plus tard.",
     "errorRateLimited": "Trop de requêtes. Patientez un instant puis réessayez.",
     "errorRateLimitedRetry": "Trop de requêtes. Réessayez dans {{seconds}} s.",
-    "back": "Retour"
+    "back": "Retour",
+    "errorRejected": "Le serveur a refusé cette modification.",
+    "errorTooLarge": "Ce fichier est trop volumineux pour votre serveur."
   },
   "tabs": {
     "today": "Aujourd'hui",
@@ -25,7 +27,6 @@
     "brand": "Deck",
     "title": "Se connecter à Nextcloud",
     "scanQr": "Scanner le QR Code",
-    "orManual": "ou saisir manuellement",
     "serverUrl": "URL du serveur",
     "username": "Nom d'utilisateur",
     "appPassword": "Mot de passe d'application",
@@ -45,13 +46,16 @@
       "invalidCreds": "Identifiants invalides. Vérifiez votre mot de passe d'application.",
       "serverNotFound": "Aucun serveur Nextcloud trouvé à cette adresse. Vérifiez l'URL, par exemple https://cloud.exemple.com",
       "connect": "Connexion impossible : {{msg}}",
-      "qrOneTimeExpired": "Ce code de connexion à usage unique a déjà été utilisé ou a expiré. Générez un nouveau QR code dans Nextcloud et rescannez-le."
+      "qrOneTimeExpired": "Ce code de connexion à usage unique a déjà été utilisé ou a expiré. Générez un nouveau QR code dans Nextcloud et rescannez-le.",
+      "alreadyConnected": "Ce compte est déjà ajouté. S'il ne se synchronise plus, reconnectez-le dans {{location}}."
     },
     "qrCameraDenied": "L'accès à la caméra est refusé. Activez-le dans les réglages de l'appareil pour scanner le code QR.",
     "qrOpenSettings": "Ouvrir les réglages",
     "qrInvalidCode": "Code QR de connexion Nextcloud invalide. Réessayez de scanner.",
     "qrTryAgain": "Réessayer",
-    "qrHint": "Ouvrez votre tableau de bord Nextcloud → appuyez sur votre avatar → « Se connecter via QR code »"
+    "qrHint": "Ouvrez votre tableau de bord Nextcloud → appuyez sur votre avatar → « Se connecter via QR code »",
+    "loginBrowser": "Connexion",
+    "useAppPassword": "Utiliser un mot de passe d'application"
   },
   "settings": {
     "title": "Paramètres",
@@ -103,9 +107,20 @@
       },
       "connectionLost": "La connexion à ce serveur a expiré. Reconnectez-vous pour continuer à synchroniser.",
       "use": "Utiliser",
-      "editOnNextcloud": "Éditer sur Nextcloud"
+      "editOnNextcloud": "Éditer sur Nextcloud",
+      "loginBrowser": "Se reconnecter"
     },
-    "accountActive": "Actif"
+    "accountActive": "Actif",
+    "start": {
+      "title": "Écran de démarrage",
+      "description": "Ce que Deck affiche à l'ouverture, pour ce compte.",
+      "today": "Aujourd'hui",
+      "todayHint": "Vos cartes à échéance proche",
+      "last": "Dernier tableau",
+      "lastHint": "Le tableau ouvert en dernier",
+      "board": "Un tableau de votre choix",
+      "boardHint": "Choisissez un tableau et une liste"
+    }
   },
   "certTrust": {
     "title": "Certificat non approuvé",
@@ -177,7 +192,8 @@
       "stackId": "liste",
       "order": "position",
       "archived": "archivée"
-    }
+    },
+    "retryAll": "Tout réessayer"
   },
   "deck": {
     "unavailableTitle": "Deck n'est pas disponible",
@@ -250,10 +266,8 @@
     "clearColor": "Effacer la couleur",
     "files": "Fichiers",
     "noFiles": "Aucun fichier",
-    "noFilesHint": "Joignez une photo, un document ou un fichier Nextcloud.",
     "preview": {
       "unsupported": "Ce fichier ne peut pas être prévisualisé dans l'application.",
-      "tooLarge": "Ce fichier est trop volumineux pour être prévisualisé ici.",
       "failed": "Impossible de charger ce fichier.",
       "openExternally": "Ouvrir hors de l'application"
     },
@@ -322,10 +336,25 @@
       "otherBoard": "Choisir un autre tableau"
     },
     "details": {
-      "title": "DÉTAILS",
+      "title": "Détails",
       "createdBy": "Créée par",
       "created": "Créée",
       "modified": "Modifiée"
+    },
+    "readOnly": "Lecture seule. Vous pouvez consulter ce tableau, mais pas le modifier.",
+    "sendingFile": "Envoi…",
+    "addFileOffline": "Connectez-vous à Internet pour ajouter un fichier.",
+    "addFileUnsynced": "Vous pourrez ajouter des fichiers une fois cette carte synchronisée.",
+    "photos": "Photos",
+    "documents": "Fichiers",
+    "addFiles": "Ajouter des fichiers",
+    "editDescription": "Modifier la description",
+    "addAttachment": "Ajouter",
+    "removeFile": {
+      "title": "Retirer ce fichier ?",
+      "keeps": "« {{name}} » sera retiré de la carte pour tout le monde. Le fichier reste dans Nextcloud Files.",
+      "deletes": "« {{name}} » sera supprimé pour tout le monde.",
+      "failed": "Impossible de retirer le fichier"
     }
   },
   "board": {
@@ -348,13 +377,31 @@
       "markAllDone": "Marquer toutes les cartes comme terminées",
       "archiveAll": "Archiver toutes les cartes",
       "archiveAllTitle": "Archiver toutes les cartes ?",
-      "archiveAllMessage": "Toutes les cartes de « {{title}} » seront archivées et masquées du tableau.",
+      "archiveAllMessage": "Les cartes affichées dans « {{title}} » seront archivées et masquées du tableau.",
       "archive": "Archiver",
       "delete": "Supprimer la liste",
       "deleteTitle": "Supprimer cette liste ?",
       "deleteMessage": "« {{title}} » et toutes ses cartes seront supprimées pour toutes les personnes y ayant accès.",
       "cancel": "Annuler"
-    }
+    },
+    "layout": {
+      "title": "Disposition du tableau",
+      "list": "Liste",
+      "board": "Tableau",
+      "gantt": "Gantt",
+      "listHint": "Toutes les listes, l'une sous l'autre",
+      "boardHint": "Une colonne par liste",
+      "ganttHint": "Les cartes datées sur une frise"
+    },
+    "searchCards": "Rechercher dans ce tableau",
+    "doneOf": "{{done}} sur {{total}} terminées",
+    "overdue": "{{number}} en retard",
+    "undated": "Sans date · {{number}}",
+    "undatedTitle": "Cartes sans date",
+    "noMatch": "Aucune carte ne correspond",
+    "noMatchHint": "Essayez de retirer un filtre.",
+    "addCardTo": "Ajouter une carte à {{title}}",
+    "actionsFor": "Actions pour {{title}}"
   },
   "search": {
     "title": "Rechercher",
@@ -433,5 +480,18 @@
   },
   "offline": {
     "banner": "Hors ligne — vos modifications seront synchronisées à la reconnexion."
+  },
+  "gantt": {
+    "scale": "Échelle de temps",
+    "day": "Jours",
+    "week": "Semaines",
+    "month": "Mois",
+    "today": "Aujourd'hui",
+    "earlier": "Plus tôt",
+    "later": "Plus tard",
+    "empty": "Aucune carte datée",
+    "emptyHint": "Donnez une date de début ou d'échéance à une carte pour la voir ici.",
+    "moveEarlier": "Avancer d'un jour",
+    "moveLater": "Reculer d'un jour"
   }
 }

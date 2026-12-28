@@ -26,6 +26,8 @@ jest.mock('@/services/shared/nativeTlsTrust', () => {
   let pins = {};
   return {
     TlsTrust: {
+      upload: jest.fn(),
+      download: jest.fn(),
       setPins: jest.fn((map) => { pins = map; }),
       __getPins: () => pins,
       request: jest.fn(async ({ url, method, headers, bodyBase64 }) => {
@@ -118,3 +120,19 @@ jest.mock('react-native-reanimated', () => {
     runOnJS: (fn) => (...args) => fn(...args),
   };
 });
+
+jest.mock('expo-file-system', () => {
+  const files = new Set();
+  class Entry {
+    constructor(...parts) {
+      this.uri = parts.map((part) => (typeof part === 'string' ? part : part.uri)).join('/');
+    }
+    get exists() { return [...files].some((uri) => uri.startsWith(this.uri)); }
+    get contentUri() { return this.uri.replace('file://', 'content://files'); }
+    create() { files.add(this.uri); }
+    delete() { [...files].filter((uri) => uri.startsWith(this.uri)).forEach((uri) => files.delete(uri)); }
+  }
+  return { Directory: Entry, File: Entry, Paths: { cache: 'file:///cache' } };
+});
+jest.mock('expo-sharing', () => ({ shareAsync: jest.fn(async () => undefined) }));
+jest.mock('expo-intent-launcher', () => ({ startActivityAsync: jest.fn(async () => ({ resultCode: 0 })) }));

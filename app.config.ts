@@ -35,6 +35,8 @@ const config: ExpoConfig = {
         icon: './assets/icon-ios.icon',
         infoPlist: {
             CFBundleDisplayName: 'Nextcloud Deck',
+            CFBundleLocalizations: ['en', 'fr', 'de', 'es', 'it', 'ru', 'pt', 'nl', 'oc', 'ja'],
+            CFBundleAllowMixedLocalizations: true,
             ITSAppUsesNonExemptEncryption: false,
             NSAppTransportSecurity: {
                 NSAllowsArbitraryLoads: true,
@@ -76,6 +78,12 @@ const config: ExpoConfig = {
             {
                 cameraPermission:
                     'Allow Deck to access the camera to scan a Nextcloud login QR code.',
+            },
+        ],
+        [
+            'expo-image-picker',
+            {
+                photosPermission: 'Deck attaches the photos and videos you choose to your cards.',
             },
         ],
         [

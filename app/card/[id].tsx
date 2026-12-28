@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react';
-import { Linking, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter, useTheme } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import {
-  CalendarClock, CalendarDays, ChevronRight, Ellipsis, Link2, Palette, Tag, Users, X,
+  CalendarClock, CalendarDays, ChevronRight, Ellipsis, Link2, Lock, Palette, Tag, Users, X,
 } from 'lucide-react-native';
 
 import { useAccountStore } from '@/stores/accountStore';
@@ -13,9 +13,13 @@ import { useCard } from '@/database/hooks/useCard';
 import { useAccountCards, useBoards } from '@/database/hooks/useBoards';
 import { useBoardStacks } from '@/database/hooks/useBoardContent';
 import { useCardAttachments, useCardComments } from '@/database/hooks/useCardDetail';
+import { useDatabase } from '@/database/DatabaseProvider';
 import type Attachment from '@/database/models/Attachment';
+import type Card from '@/database/models/Card';
+import { safeWrite } from '@/database/utils/safeTransaction';
 import { useBoardLabels, useCardAssignees, useCardLabels } from '@/database/hooks/useCardRelations';
 import { useCardActions } from '@/features/board/hooks/useCardActions';
+import { dismissUpload, enqueueUploads, retryUpload, useUploadStore } from '@/features/card/attachmentUploads';
 import { AssigneesSheet } from '@/features/card/components/AssigneesSheet';
 import { AttachmentPreview } from '@/features/card/components/AttachmentPreview';
 import { AttachmentsSection } from '@/features/card/components/AttachmentsSection';
@@ -30,10 +34,14 @@ import { LabelsSheet } from '@/features/card/components/LabelsSheet';
 import { dueStateOf } from '@/features/card/dueState';
 import { useCardDetailSync } from '@/features/card/hooks/useCardDetailSync';
 import { DescriptionEditor } from '@/features/card/markdown/DescriptionEditor';
+import { DescriptionView } from '@/features/card/markdown/DescriptionView';
 import {
   parseArray, participantName, participantsOf, type Participant,
 } from '@/features/card/participants';
-import { attachmentDownloadUrl } from '@/services/deck/attachments';
+import { pickFiles, type FileSource } from '@/features/card/pickFiles';
+import { deleteAttachment } from '@/services/deck/attachments';
+import { describeMutationError } from '@/services/shared/errors';
+import { useIsOnline } from '@/services/shared/network';
 import {
   Checkbox, IconButton, IconTile, Item, List, ScreenHeader, SectionHeader, Typography,
   ViewContainer,
@@ -69,7 +77,10 @@ export default function CardDetailScreen() {
   const cardActions = useCardActions(accountId);
   const comments = useCardComments(accountId, card?.id ?? null);
   const attachments = useCardAttachments(accountId, card?.id ?? null);
-  const { hasMore, loadMore, loading: detailLoading } = useCardDetailSync(accountId, id);
+  const { hasMore, loadMore, refresh, loading: detailLoading } = useCardDetailSync(accountId, id);
+  const online = useIsOnline();
+  const allUploads = useUploadStore((s) => s.uploads);
+  const uploads = useMemo(() => allUploads.filter((u) => u.cardLocalId === id), [allUploads, id]);
   const [colorSheetVisible, setColorSheetVisible] = useState(false);
   const [labelsSheetVisible, setLabelsSheetVisible] = useState(false);
   const [assigneesSheetVisible, setAssigneesSheetVisible] = useState(false);
@@ -77,6 +88,8 @@ export default function CardDetailScreen() {
   const [menuVisible, setMenuVisible] = useState(false);
   const [pickerPurpose, setPickerPurpose] = useState<'move' | 'copy' | null>(null);
   const [previewing, setPreviewing] = useState<Attachment | null>(null);
+  const db = useDatabase();
+  const [removingId, setRemovingId] = useState<string | null>(null);
   const dependencies = useMemo(() => {
     const ids = parseArray<string>(card?.dependentCardsJson ?? '[]');
     return ids.map((remoteId) => {
@@ -86,6 +99,7 @@ export default function CardDetailScreen() {
   }, [card?.dependentCardsJson, accountCards]);
 
   const board = boards.find((b) => b.id === card?.boardId);
+  const canEdit = board?.canEdit !== false;
   const participants = useMemo(
     () => (board ? participantsOf(board) : []),
     [board?.usersJson, board?.aclJson],
@@ -120,7 +134,7 @@ export default function CardDetailScreen() {
   if (!card) {
     return (
       <ViewContainer>
-        <SafeAreaView edges={['top']} style={styles.flex}>
+        <SafeAreaView edges={['top', 'left', 'right']} style={styles.flex}>
           <ScreenHeader left={closeButton} />
           <View style={styles.deleted}>
             <Typography align="center">{t('card.deleted')}</Typography>
@@ -137,12 +151,54 @@ export default function CardDetailScreen() {
       ? { boardRemoteId: board.remoteId, stackRemoteId: stack.remoteId, cardRemoteId: card.remoteId }
       : null;
 
-  const openExternally = (a: Attachment) => {
+  const addFiles = async (source: FileSource) => {
     if (!activeAccount || !attachmentRef) return;
-    void Linking.openURL(attachmentDownloadUrl(activeAccount, attachmentRef, a)).catch(
-      () => undefined,
-    );
+    const files = await pickFiles(source);
+    enqueueUploads({ account: activeAccount, ref: attachmentRef, cardLocalId: card.id, files, onUploaded: refresh });
   };
+
+  const removeFile = async (attachment: Attachment) => {
+    if (!activeAccount || !attachmentRef) return;
+    setRemovingId(attachment.id);
+    try {
+      await deleteAttachment(activeAccount, attachmentRef, attachment);
+      await safeWrite(
+        db,
+        () =>
+          db.batch([
+            attachment.prepareDestroyPermanently(),
+            card.prepareUpdate((row: Card) => {
+              row.attachmentCount = Math.max(0, row.attachmentCount - 1);
+            }),
+          ]),
+        10000,
+        'attachment:remove',
+      );
+    } catch (error) {
+      Alert.alert(t('card.removeFile.failed'), describeMutationError(error));
+    } finally {
+      setRemovingId(null);
+      refresh();
+    }
+  };
+
+  const confirmRemoveFile = (attachment: Attachment) =>
+    Alert.alert(
+      t('card.removeFile.title'),
+      t(attachment.attachmentType === 'file' ? 'card.removeFile.keeps' : 'card.removeFile.deletes', {
+        name: attachment.fileName,
+      }),
+      [
+        { text: t('common.cancel'), style: 'cancel' },
+        { text: t('common.remove'), style: 'destructive', onPress: () => void removeFile(attachment) },
+      ],
+    );
+
+  const toggleDone = canEdit
+    ? () => void cardActions.setDone(card, !card.doneAt).catch(() => undefined)
+    : undefined;
+  const whenEditable = <T,>(value: T): T | undefined => (canEdit ? value : undefined);
+  const chevron = canEdit ? <ChevronRight size={20} color={colors.textTertiary} /> : undefined;
 
   const dueState = dueStateOf(card.duedate ?? null, card.doneAt ?? null, Date.now());
   const overdueLine =
@@ -152,7 +208,7 @@ export default function CardDetailScreen() {
 
   return (
     <ViewContainer>
-      <SafeAreaView edges={['top']} style={styles.flex}>
+      <SafeAreaView edges={['top', 'left', 'right']} style={styles.flex}>
         <ScreenHeader left={closeButton} right={menuButton} />
         <ScrollView
           contentContainerStyle={styles.scroll}
@@ -164,10 +220,15 @@ export default function CardDetailScreen() {
             title={card.title}
             boardTitle={board?.title ?? ''}
             stackTitle={stack?.title ?? ''}
-            onChangeTitle={(title) => void cardActions.patch(card, { title }).catch(() => undefined)}
+            onChangeTitle={whenEditable((title: string) => void cardActions.patch(card, { title }).catch(() => undefined))}
           />
+          {canEdit ? null : (
+            <View style={styles.readOnly}>
+              <Lock size={16} color={colors.textSecondary} />
+              <Typography variant="caption" color="secondary" style={styles.flex}>{t('card.readOnly')}</Typography>
+            </View>
+          )}
           <View testID="card-sections" style={styles.sections}>
-            {/* Status and scheduling — what the card is doing right now. */}
             <List>
               <Item
                 title={t(card.doneAt ? 'card.markNotDone' : 'card.markDone')}
@@ -177,17 +238,17 @@ export default function CardDetailScreen() {
                     testID="card-done"
                     checked={Boolean(card.doneAt)}
                     accessibilityLabel={t(card.doneAt ? 'card.markNotDone' : 'card.markDone')}
-                    onPress={() => void cardActions.setDone(card, !card.doneAt).catch(() => undefined)}
+                    onPress={toggleDone}
                   />
                 }
-                onPress={() => void cardActions.setDone(card, !card.doneAt).catch(() => undefined)}
+                onPress={toggleDone}
               />
               <DateRow
                 label={t('card.startDate')}
                 emptyLabel={t('card.noStartDate')}
                 icon={<IconTile><CalendarDays /></IconTile>}
                 value={card.startdate ?? null}
-                onChange={(v) => void cardActions.patch(card, { startdate: v }).catch(() => undefined)}
+                onChange={whenEditable((v: number | null) => void cardActions.patch(card, { startdate: v }).catch(() => undefined))}
               />
               <DateRow
                 label={t('card.dueDate')}
@@ -195,7 +256,7 @@ export default function CardDetailScreen() {
                 icon={<IconTile><CalendarClock /></IconTile>}
                 value={card.duedate ?? null}
                 overdueLine={overdueLine}
-                onChange={(v) => void cardActions.patch(card, { duedate: v }).catch(() => undefined)}
+                onChange={whenEditable((v: number | null) => void cardActions.patch(card, { duedate: v }).catch(() => undefined))}
               />
             </List>
 
@@ -206,8 +267,8 @@ export default function CardDetailScreen() {
                   cardLabels.length > 0 ? cardLabels.map((l) => l.title).join(', ') : t('card.noLabels')
                 }
                 leading={<IconTile><Tag /></IconTile>}
-                trailing={<ChevronRight size={20} color={colors.textTertiary} />}
-                onPress={() => setLabelsSheetVisible(true)}
+                trailing={chevron}
+                onPress={whenEditable(() => setLabelsSheetVisible(true))}
               />
               <Item
                 title={t('card.assignees')}
@@ -217,8 +278,8 @@ export default function CardDetailScreen() {
                     : t('card.noAssignees')
                 }
                 leading={<IconTile><Users /></IconTile>}
-                trailing={<ChevronRight size={20} color={colors.textTertiary} />}
-                onPress={() => setAssigneesSheetVisible(true)}
+                trailing={chevron}
+                onPress={whenEditable(() => setAssigneesSheetVisible(true))}
               />
               <Item
                 title={t('card.dependencies')}
@@ -228,8 +289,8 @@ export default function CardDetailScreen() {
                     : t('card.noDependencies')
                 }
                 leading={<IconTile><Link2 /></IconTile>}
-                trailing={<ChevronRight size={20} color={colors.textTertiary} />}
-                onPress={() => setDependenciesSheetVisible(true)}
+                trailing={chevron}
+                onPress={whenEditable(() => setDependenciesSheetVisible(true))}
               />
               <Item
                 title={t('card.color')}
@@ -243,20 +304,33 @@ export default function CardDetailScreen() {
                     <IconTile><Palette /></IconTile>
                   )
                 }
-                trailing={<ChevronRight size={20} color={colors.textTertiary} />}
-                onPress={() => setColorSheetVisible(true)}
+                trailing={chevron}
+                onPress={whenEditable(() => setColorSheetVisible(true))}
               />
             </List>
-            <DescriptionEditor
-              markdown={card.description}
-              onSave={(md) => void cardActions.patch(card, { description: md }).catch(() => undefined)}
-              onToggleTask={(next) => void cardActions.patch(card, { description: next }).catch(() => undefined)}
-            />
+            {canEdit ? (
+              <DescriptionEditor
+                markdown={card.description}
+                onSave={(md) => void cardActions.patch(card, { description: md }).catch(() => undefined)}
+                onToggleTask={(next) => void cardActions.patch(card, { description: next }).catch(() => undefined)}
+              />
+            ) : (
+              <DescriptionView markdown={card.description} />
+            )}
             <AttachmentsSection
               attachments={attachments}
               loading={detailLoading}
               expectedCount={card.attachmentCount}
+              uploads={uploads}
+              addBlockedReason={
+                !card.remoteId ? t('card.addFileUnsynced') : online ? undefined : t('card.addFileOffline')
+              }
               onOpen={setPreviewing}
+              onAdd={whenEditable((source: FileSource) => void addFiles(source).catch(() => undefined))}
+              onRemove={whenEditable(online && attachmentRef ? confirmRemoveFile : undefined)}
+              removingId={removingId}
+              onRetryUpload={retryUpload}
+              onDismissUpload={dismissUpload}
             />
             <CommentsSection
               comments={comments}
@@ -349,23 +423,22 @@ export default function CardDetailScreen() {
         visible={menuVisible}
         card={card}
         onClose={() => setMenuVisible(false)}
-        onMove={() => setPickerPurpose('move')}
+        onMove={whenEditable(() => setPickerPurpose('move'))}
         onCopy={() => setPickerPurpose('copy')}
-        onArchive={() => {
+        onArchive={whenEditable(() => {
           void cardActions.setArchived(card, !card.archived).catch(() => undefined);
           router.back();
-        }}
-        onDelete={() => {
+        })}
+        onDelete={whenEditable(() => {
           void cardActions.remove(card).catch(() => undefined);
           router.back();
-        }}
+        })}
       />
       <AttachmentPreview
         attachment={previewing}
         account={activeAccount}
         ref_={attachmentRef}
         onClose={() => setPreviewing(null)}
-        onOpenExternally={openExternally}
       />
       <CardPickerSheet
         visible={pickerPurpose !== null}
@@ -400,6 +473,7 @@ const styles = StyleSheet.create({
     paddingBottom: 32,
   },
   sections: { marginTop: 24, gap: 24 },
+  readOnly: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingTop: 12 },
   colorTile: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   detailRow: { paddingHorizontal: 16, paddingVertical: 12, gap: 2 },
 });

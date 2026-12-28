@@ -8,8 +8,11 @@ import { IconButton, Typography } from '@/ui/components';
 import { isEmptyModel, type SearchModel } from '../searchModel';
 import { TokenPill } from './TokenPill';
 
+const FOCUS_DELAY_MS = 300;
+
 export type SearchFieldProps = {
   model: SearchModel;
+  focusRequest?: number;
   onChangeInput: (text: string) => void;
   onBackspaceEmpty: () => void;
   onSubmit: () => void;
@@ -21,6 +24,7 @@ export type SearchFieldProps = {
 
 export function SearchField({
   model,
+  focusRequest = 0,
   onChangeInput,
   onBackspaceEmpty,
   onSubmit,
@@ -38,6 +42,12 @@ export function SearchField({
   useEffect(() => {
     if (model.pending) inputRef.current?.focus();
   }, [model.pending]);
+
+  useEffect(() => {
+    if (focusRequest === 0) return undefined;
+    const id = setTimeout(() => inputRef.current?.focus(), FOCUS_DELAY_MS);
+    return () => clearTimeout(id);
+  }, [focusRequest]);
 
   return (
     <View style={[styles.field, { backgroundColor: colors.surface, borderColor: colors.border, borderRadius: radius.md }]}>

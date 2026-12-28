@@ -16,9 +16,8 @@ interface DateRowProps {
   value: number | null;
   emptyLabel: string;
   overdueLine?: string;
-  /** The row's leading glyph, so the caller decides the visual language. */
   icon?: React.ReactNode;
-  onChange: (next: number | null) => void;
+  onChange?: (next: number | null) => void;
 }
 
 type Stage = 'closed' | 'date' | 'time';
@@ -59,7 +58,7 @@ export function DateRow({ label, value, emptyLabel, overdueLine, icon, onChange 
       }
 
       const chosen = Platform.OS === 'android' && stage === 'time' && draftDate ? combine(draftDate, picked) : picked;
-      onChangeRef.current(chosen.getTime());
+      onChangeRef.current?.(chosen.getTime());
       close();
     },
     [stage, draftDate],
@@ -84,16 +83,19 @@ export function DateRow({ label, value, emptyLabel, overdueLine, icon, onChange 
             ) : null}
           </>
         }
-        onPress={() => {
-          setSeed(new Date(value ?? Date.now()));
-          setStage('date');
-        }}
+        onPress={
+          onChange &&
+          (() => {
+            setSeed(new Date(value ?? Date.now()));
+            setStage('date');
+          })
+        }
         trailing={
-          value !== null ? (
+          value !== null && onChange ? (
             <IconButton
               testID="date-clear"
               accessibilityLabel={t('common.clear')}
-              onPress={() => onChangeRef.current(null)}
+              onPress={() => onChangeRef.current?.(null)}
             >
               <X size={18} color={colors.textTertiary} />
             </IconButton>

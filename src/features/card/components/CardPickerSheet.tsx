@@ -16,20 +16,23 @@ export interface CardPickerSheetProps {
   mode: CardPickerMode;
   initialBoardLocalId?: string | null;
   excludeStackLocalId?: string | null;
+  includeReadOnly?: boolean;
   title?: string;
   onClose: () => void;
   onPick: (result: CardPickerResult) => void;
 }
 
 export function CardPickerSheet({
-  visible, accountId, mode, initialBoardLocalId = null, excludeStackLocalId = null, title: heading, onClose, onPick,
+  visible, accountId, mode, initialBoardLocalId = null, excludeStackLocalId = null, includeReadOnly = false, title: heading, onClose, onPick,
 }: CardPickerSheetProps) {
   const { colors } = useTheme();
   const { t } = useTranslation();
   const [boardLocalId, setBoardLocalId] = useState<string | null>(null);
   const [stackLocalId, setStackLocalId] = useState<string | null>(null);
 
-  const boards = useBoards(accountId);
+  const boards = useBoards(accountId).filter(
+    (b) => mode === 'card' || includeReadOnly || b.canEdit !== false,
+  );
   const stacks = useBoardStacks(accountId, boardLocalId);
   const cards = useBoardCards(accountId, boardLocalId).filter((c) => c.stackId === stackLocalId);
 

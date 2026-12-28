@@ -53,7 +53,6 @@ type Init = {
     headers?: Record<string, string> | Headers;
     body?: string;
     timeoutMs?: number;
-    /** Number of retries for transient network/server errors (429/5xx/timeout). Defaults to 0. */
     maxRetries?: number;
 };
 
@@ -166,4 +165,49 @@ export async function trustedFetch(url: string, init: Init = {}): Promise<Truste
 
     console.warn('[trustedFetch] request failed', init.method ?? 'GET', url, lastError);
     throw new Error('Network request failed');
+}
+
+const TRANSFER_TIMEOUT_MS = 300_000;
+
+export type UploadInit = {
+    headers: Record<string, string>;
+    fields: Record<string, string>;
+    file: { uri: string; name: string; mimeType: string };
+};
+
+async function transfer(url: string, start: () => Promise<NativeResult>): Promise<TrustedResponse> {
+    if (!isCleartextAllowed(url)) {
+        throw new CleartextNotConsentedError(hostKeyFromUrl(url));
+    }
+
+    let result: NativeResult;
+    try {
+        result = await start();
+    } catch (error) {
+        console.warn('[trustedFetch] transfer failed', url, error);
+        throw new Error('Network request failed');
+    }
+    if (result.type === 'untrusted_cert') throw new UntrustedCertError(result);
+    return buildResponse(result);
+}
+
+export function trustedUpload(url: string, init: UploadInit): Promise<TrustedResponse> {
+    return transfer(url, () =>
+        TlsTrust.upload({
+            url,
+            headers: init.headers,
+            fields: init.fields,
+            fileUri: init.file.uri,
+            fileName: init.file.name,
+            mimeType: init.file.mimeType,
+            timeoutMs: TRANSFER_TIMEOUT_MS,
+        }),
+    );
+}
+
+export function trustedDownload(
+    url: string,
+    init: { headers: Record<string, string>; fileUri: string },
+): Promise<TrustedResponse> {
+    return transfer(url, () => TlsTrust.download({ url, ...init, timeoutMs: TRANSFER_TIMEOUT_MS }));
 }

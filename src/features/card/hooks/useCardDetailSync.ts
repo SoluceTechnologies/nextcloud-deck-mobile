@@ -7,7 +7,7 @@ import { syncCardDetail } from '@/sync/tasks/syncCardDetail';
 
 const PAGE_SIZE = 20;
 
-export type CardDetailSync = { hasMore: boolean; loadMore: () => void; loading: boolean };
+export type CardDetailSync = { hasMore: boolean; loadMore: () => void; refresh: () => void; loading: boolean };
 
 export function useCardDetailSync(
   accountId: string | null,
@@ -63,5 +63,10 @@ export function useCardDetailSync(
     run(offset);
   }, [run, accountId, cardLocalId]);
 
-  return { hasMore, loadMore, loading };
+  const refresh = useCallback(() => {
+    pagesRef.current = 1;
+    run(0);
+  }, [run]);
+
+  return { hasMore, loadMore, refresh, loading };
 }

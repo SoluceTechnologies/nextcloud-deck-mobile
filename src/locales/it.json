@@ -13,7 +13,9 @@
     "errorServer": "Il server è temporaneamente non disponibile. Riprova più tardi.",
     "errorRateLimited": "Troppe richieste. Attendi un momento e riprova.",
     "errorRateLimitedRetry": "Troppe richieste. Riprova tra {{seconds}} s.",
-    "back": "Indietro"
+    "back": "Indietro",
+    "errorRejected": "Il server ha rifiutato questa modifica.",
+    "errorTooLarge": "Questo file è troppo grande per il tuo server."
   },
   "tabs": {
     "today": "Oggi",
@@ -25,7 +27,6 @@
     "brand": "Deck",
     "title": "Connetti a Nextcloud",
     "scanQr": "Scansiona QR Code",
-    "orManual": "oppure inserisci manualmente",
     "serverUrl": "URL del server",
     "username": "Nome utente",
     "appPassword": "Password dell'app",
@@ -45,13 +46,16 @@
       "invalidCreds": "Credenziali non valide. Controlla la password dell'app.",
       "serverNotFound": "Nessun server Nextcloud trovato a questo indirizzo. Controlla l'URL, ad esempio https://cloud.esempio.com",
       "connect": "Impossibile connettersi: {{msg}}",
-      "qrOneTimeExpired": "Questo codice di accesso monouso è già stato usato o è scaduto. Genera un nuovo codice QR in Nextcloud e scansionalo di nuovo."
+      "qrOneTimeExpired": "Questo codice di accesso monouso è già stato usato o è scaduto. Genera un nuovo codice QR in Nextcloud e scansionalo di nuovo.",
+      "alreadyConnected": "Questo account è già stato aggiunto. Se non si sincronizza più, riconnettilo in {{location}}."
     },
     "qrCameraDenied": "L'accesso alla fotocamera è negato. Attivalo nelle impostazioni del dispositivo per scansionare il codice QR.",
     "qrOpenSettings": "Apri impostazioni",
     "qrInvalidCode": "Codice QR di accesso Nextcloud non valido. Riprova a scansionare.",
     "qrTryAgain": "Riprova",
-    "qrHint": "Apri la dashboard di Nextcloud → tocca il tuo avatar → \"Accedi tramite codice QR\""
+    "qrHint": "Apri la dashboard di Nextcloud → tocca il tuo avatar → \"Accedi tramite codice QR\"",
+    "loginBrowser": "Accedi",
+    "useAppPassword": "Usa una password dell'app"
   },
   "settings": {
     "title": "Impostazioni",
@@ -103,9 +107,20 @@
       },
       "connectionLost": "La connessione a questo server è scaduta. Riconnettiti per continuare a sincronizzare.",
       "use": "Usa",
-      "editOnNextcloud": "Modifica su Nextcloud"
+      "editOnNextcloud": "Modifica su Nextcloud",
+      "loginBrowser": "Accedi di nuovo"
     },
-    "accountActive": "Attivo"
+    "accountActive": "Attivo",
+    "start": {
+      "title": "Schermata iniziale",
+      "description": "Cosa mostra Deck all'apertura, per questo account.",
+      "today": "Oggi",
+      "todayHint": "Le tue schede in scadenza",
+      "last": "Ultima bacheca",
+      "lastHint": "L'ultima bacheca aperta",
+      "board": "Una bacheca a scelta",
+      "boardHint": "Scegli una bacheca e un elenco"
+    }
   },
   "certTrust": {
     "title": "Certificato non attendibile",
@@ -177,7 +192,8 @@
       "stackId": "lista",
       "order": "posizione",
       "archived": "archiviata"
-    }
+    },
+    "retryAll": "Riprova tutto"
   },
   "deck": {
     "unavailableTitle": "Deck non è disponibile",
@@ -250,10 +266,8 @@
     "clearColor": "Rimuovi colore",
     "files": "File",
     "noFiles": "Nessun file",
-    "noFilesHint": "Allega una foto, un documento o un file Nextcloud.",
     "preview": {
       "unsupported": "Questo file non può essere visualizzato nell'app.",
-      "tooLarge": "Questo file è troppo grande per l'anteprima qui.",
       "failed": "Impossibile caricare questo file.",
       "openExternally": "Apri fuori dall'app"
     },
@@ -322,10 +336,25 @@
       "otherBoard": "Scegli un'altra bacheca"
     },
     "details": {
-      "title": "DETTAGLI",
+      "title": "Dettagli",
       "createdBy": "Creata da",
       "created": "Creata",
       "modified": "Modificata"
+    },
+    "readOnly": "Sola lettura. Puoi vedere questa bacheca, ma non modificarla.",
+    "sendingFile": "Invio…",
+    "addFileOffline": "Connettiti a Internet per aggiungere un file.",
+    "addFileUnsynced": "Potrai aggiungere file quando questa scheda sarà sincronizzata.",
+    "photos": "Foto",
+    "documents": "File",
+    "addFiles": "Aggiungi file",
+    "editDescription": "Modifica la descrizione",
+    "addAttachment": "Aggiungi",
+    "removeFile": {
+      "title": "Rimuovere questo file?",
+      "keeps": "«{{name}}» sarà rimosso dalla scheda per tutti. Il file resta in Nextcloud Files.",
+      "deletes": "«{{name}}» sarà eliminato per tutti.",
+      "failed": "Impossibile rimuovere il file"
     }
   },
   "board": {
@@ -348,13 +377,31 @@
       "markAllDone": "Segna tutte le schede come completate",
       "archiveAll": "Archivia tutte le schede",
       "archiveAllTitle": "Archiviare tutte le schede?",
-      "archiveAllMessage": "Tutte le schede di «{{title}}» saranno archiviate e nascoste dalla bacheca.",
+      "archiveAllMessage": "Le schede mostrate in «{{title}}» saranno archiviate e nascoste dalla bacheca.",
       "archive": "Archivia",
       "delete": "Elimina lista",
       "deleteTitle": "Eliminare questa lista?",
       "deleteMessage": "«{{title}}» e tutte le sue schede saranno eliminate per chiunque vi abbia accesso.",
       "cancel": "Annulla"
-    }
+    },
+    "layout": {
+      "title": "Disposizione della bacheca",
+      "list": "Elenco",
+      "board": "Bacheca",
+      "gantt": "Gantt",
+      "listHint": "Tutti gli elenchi, uno sotto l'altro",
+      "boardHint": "Una colonna per elenco",
+      "ganttHint": "Schede con data su una linea temporale"
+    },
+    "searchCards": "Cerca in questa bacheca",
+    "doneOf": "{{done}} di {{total}} completate",
+    "overdue": "{{number}} in ritardo",
+    "undated": "Senza data · {{number}}",
+    "undatedTitle": "Schede senza data",
+    "noMatch": "Nessuna scheda corrispondente",
+    "noMatchHint": "Prova a rimuovere un filtro.",
+    "addCardTo": "Aggiungi una scheda a {{title}}",
+    "actionsFor": "Azioni per {{title}}"
   },
   "search": {
     "title": "Cerca",
@@ -433,5 +480,18 @@
   },
   "offline": {
     "banner": "Offline — le modifiche verranno sincronizzate alla riconnessione."
+  },
+  "gantt": {
+    "scale": "Scala temporale",
+    "day": "Giorni",
+    "week": "Settimane",
+    "month": "Mesi",
+    "today": "Oggi",
+    "earlier": "Prima",
+    "later": "Dopo",
+    "empty": "Nessuna scheda con data",
+    "emptyHint": "Assegna una data di inizio o di scadenza a una scheda per vederla qui.",
+    "moveEarlier": "Anticipa di un giorno",
+    "moveLater": "Posticipa di un giorno"
   }
 }

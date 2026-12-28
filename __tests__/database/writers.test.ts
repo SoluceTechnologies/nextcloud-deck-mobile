@@ -113,6 +113,14 @@ describe('writeCardRow', () => {
     expect(row.title).toBe('server title');
   });
 
+  it('keeps the local dependencies while a dependency change is pending', () => {
+    const row: any = { dependentCardsJson: '["9"]' };
+    writeCardRow(row, remoteCard(), { ...ctx, protectedFields: new Set(['dependentCards']) });
+
+    expect(row.dependentCardsJson).toBe('["9"]');
+    expect(cardUnchanged(row, remoteCard(), { ...ctx, protectedFields: new Set(['dependentCards']) })).toBe(true);
+  });
+
   it('protects archived while applying other server changes', () => {
     const row: any = { archived: true, description: 'local desc' };
     writeCardRow(row, remoteCard({ archived: false, description: 'server desc' }), {

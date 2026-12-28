@@ -1,7 +1,12 @@
+import { Modal } from 'react-native';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import { ThemeWrapper } from '../../helpers/theme';
 import { AttachmentsSection, formatSize } from '../../../src/features/card/components/AttachmentsSection';
+
+jest.mock('react-native-safe-area-context', () =>
+  require('react-native-safe-area-context/jest/mock').default,
+);
 
 jest.mock('react-i18next', () => ({
   ...jest.requireActual('react-i18next'),
@@ -33,10 +38,15 @@ const image: any = {
 const renderSection = (props: any) =>
   render(<AttachmentsSection {...props} />, { wrapper: ThemeWrapper });
 
-it('lists each attachment with its name, size and type', () => {
+it('lists each attachment with its name and size', () => {
   renderSection({ attachments: [pdf], onOpen: jest.fn() });
   expect(screen.getByText('contract.pdf')).toBeTruthy();
   expect(screen.getByText('20 KB')).toBeTruthy();
+});
+
+it('leaves the technical file type out', () => {
+  renderSection({ attachments: [image], onOpen: jest.fn() });
+  expect(screen.queryByText(/image\/jpeg/)).toBeNull();
 });
 
 it('says there are none rather than rendering an empty block', () => {
@@ -51,7 +61,6 @@ it('opens an attachment by identity, not by index', () => {
   expect(onOpen).toHaveBeenCalledWith(image);
 });
 
-// v0 is read-only for attachments; an upload affordance would be a dead end.
 it('offers no upload control', () => {
   renderSection({ attachments: [], onOpen: jest.fn() });
   expect(screen.queryByText('card.addFile')).toBeNull();
@@ -75,18 +84,12 @@ it('formats a size at the MB boundary in MB with one decimal', () => {
   expect(formatSize(1048576)).toBe('1.0 MB');
 });
 
-// An empty list means "the fetch has not answered yet" just as often as it
-// means "this card has none" — saying "no files" during the first is the bug
-// this covers.
 it('waits when the card claims files this device has not received yet', () => {
   renderSection({ attachments: [], loading: true, expectedCount: 3, onOpen: jest.fn() });
   expect(screen.getByTestId('files-empty-loading')).toBeTruthy();
   expect(screen.queryByText('card.noFiles')).toBeNull();
 });
 
-// The card carries its own attachment count, so a card with none has nothing
-// to wait for — a spinner there is a flash of the wrong answer, and the jump
-// from a spinner-sized box to a full empty state shoves the page around.
 it('does not flash a loader for a card the server says has no files', () => {
   renderSection({ attachments: [], loading: true, expectedCount: 0, onOpen: jest.fn() });
   expect(screen.queryByTestId('files-empty-loading')).toBeNull();
@@ -99,10 +102,69 @@ it('says there are none once the fetch has answered with nothing', () => {
   expect(screen.queryByTestId('files-empty-loading')).toBeNull();
 });
 
-// loadMore reuses the same flag, so a loader must never replace rows already
-// on screen.
 it('keeps showing the files it has while a further page loads', () => {
   renderSection({ attachments: [pdf], loading: true, expectedCount: 3, onOpen: jest.fn() });
   expect(screen.getByText('contract.pdf')).toBeTruthy();
   expect(screen.queryByTestId('files-empty-loading')).toBeNull();
+});
+
+describe('adding files', () => {
+  it('offers photos and files behind one discreet button', () => {
+    const onAdd = jest.fn();
+    renderSection({ attachments: [], onOpen: jest.fn(), onAdd });
+    expect(screen.queryByText('card.photos')).toBeNull();
+
+    fireEvent.press(screen.getByLabelText('card.addFiles'));
+    fireEvent.press(screen.getByText('card.photos'));
+    expect(onAdd).not.toHaveBeenCalled();
+
+    fireEvent(screen.UNSAFE_getByType(Modal), 'dismiss');
+    expect(onAdd.mock.calls).toEqual([['photos']]);
+  });
+
+  it('explains why a file cannot be added now', () => {
+    renderSection({ attachments: [], onOpen: jest.fn(), onAdd: jest.fn(), addBlockedReason: 'offline' });
+
+    expect(screen.getByLabelText('card.addFiles')).toBeDisabled();
+    expect(screen.getByText('offline')).toBeTruthy();
+  });
+
+  it('only says there is no file on a read-only board', () => {
+    renderSection({ attachments: [], onOpen: jest.fn() });
+
+    expect(screen.getByText('card.noFiles')).toBeTruthy();
+    expect(screen.queryByLabelText('card.addFiles')).toBeNull();
+  });
+
+  it('shows a file being sent, and a failed one with its way out', () => {
+    const onRetryUpload = jest.fn();
+    const onDismissUpload = jest.fn();
+    const upload = (id: string, status: string, error?: Error) => ({ id, cardLocalId: 'c1', status, error, file: { uri: 'file:///x', name: `${id}.pdf`, mimeType: 'application/pdf', size: 10 } });
+    renderSection({
+      attachments: [],
+      onOpen: jest.fn(),
+      onAdd: jest.fn(),
+      uploads: [upload('u1', 'sending'), upload('u2', 'failed', new Error('Network request failed'))],
+      onRetryUpload,
+      onDismissUpload,
+    });
+
+    expect(screen.getByText('card.sendingFile')).toBeTruthy();
+    fireEvent.press(screen.getByLabelText('sync.retry: u2.pdf'));
+    fireEvent.press(screen.getByLabelText('common.remove: u2.pdf'));
+    expect(onRetryUpload).toHaveBeenCalledWith('u2');
+    expect(onDismissUpload).toHaveBeenCalledWith('u2');
+  });
+});
+
+it('removes a file from its row, and never offers it on a read-only board', () => {
+  const onRemove = jest.fn();
+  const onOpen = jest.fn();
+  const { rerender } = renderSection({ attachments: [pdf, image], onOpen, onRemove });
+  fireEvent.press(screen.getByLabelText('common.remove: photo.jpg'));
+  expect(onRemove).toHaveBeenCalledWith(image);
+  expect(onOpen).not.toHaveBeenCalled();
+
+  rerender(<AttachmentsSection attachments={[pdf]} onOpen={onOpen} />);
+  expect(screen.queryByLabelText('common.remove: contract.pdf')).toBeNull();
 });

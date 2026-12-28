@@ -99,3 +99,8 @@ it('shows an assignee avatar only when there is one', () => {
   );
   expect(screen.queryByText('MC')).toBeNull();
 });
+
+it('shows a disabled checkbox when the board cannot be edited', () => {
+  render(<TodayRow item={item() as any} onOpen={jest.fn()} />, { wrapper: ThemeWrapper });
+  expect(screen.getByTestId('today-done-c1')).toBeDisabled();
+});

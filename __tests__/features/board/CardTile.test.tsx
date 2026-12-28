@@ -4,11 +4,6 @@ import { ThemeWrapper } from '../../helpers/theme';
 import { lightTheme } from '../../../src/theme';
 import { CardTile, toCardTileCard } from '../../../src/features/board/components/CardTile';
 
-// Wrapped in a jest.fn so the memoisation tests can tell whether CardTileImpl's
-// body actually ran: a hook only executes when the function component itself
-// executes, so its call count is untouched by a React.memo bailout, unlike
-// e.g. counting React.Profiler onRender commits (which fire on every rerender()
-// regardless of whether the memoised child bailed out).
 const mockUseTranslation = jest.fn(() => ({
   t: (k: string, o?: any) => (o?.count != null ? `${k}:${o.count}` : k),
 }));
@@ -26,8 +21,6 @@ const data = (over: Partial<any> = {}) => ({
   assignees: over.assignees ?? [],
 });
 
-// Calendar days back from right now, so this stays 7 days overdue in
-// dueStateOf's local-day arithmetic regardless of DST.
 function daysAgo(n: number): number {
   const d = new Date();
   d.setDate(d.getDate() - n);
@@ -38,7 +31,7 @@ it('toCardTileCard normalizes undefined color, duedate, and doneAt to null', () 
   const model: any = { id: 'c1', title: 'Payer le loyer', attachmentCount: 0, commentsCount: 0 };
   expect(toCardTileCard(model)).toEqual({
     id: 'c1', title: 'Payer le loyer', color: null, duedate: null, doneAt: null,
-    attachmentCount: 0, commentsCount: 0,
+    attachmentCount: 0, commentsCount: 0, tasks: { done: 0, total: 0 },
   });
 });
 
@@ -69,7 +62,6 @@ it('shows a chip per label', () => {
   expect(screen.getByText('URGENT')).toBeTruthy();
 });
 
-// Counters are noise at zero; the spec shows them only when non-zero.
 it('hides the attachment and comment counters at zero', () => {
   render(<CardTile data={data() as never} onPress={jest.fn()} />, { wrapper: ThemeWrapper });
   expect(screen.queryByTestId('card-attachments')).toBeNull();
@@ -124,10 +116,6 @@ it('shows a colour edge only when the card has a colour', () => {
   expect(screen.getByTestId('card-edge')).toHaveStyle({ backgroundColor: '#00ff00' });
 });
 
-// A solid `activeColor` fill (kit Chip's active state) forces hardcoded white
-// text, which is illegible against a pale label colour like '#f1db50'. Instead
-// each label gets a hand-rolled pill: a translucent wash of its own colour, or
-// a bordered outline when the label carries no colour.
 it("washes a coloured label's pill instead of filling it solid", () => {
   render(
     <CardTile
@@ -136,10 +124,10 @@ it("washes a coloured label's pill instead of filling it solid", () => {
     />,
     { wrapper: ThemeWrapper },
   );
-  expect(screen.getByTestId('label-chip-l1')).toHaveStyle({ backgroundColor: '#ff000026' });
+  expect(screen.getByTestId('label-chip-l1')).toHaveStyle({ backgroundColor: '#ff00002b' });
 });
 
-it('gives a colourless label a bordered pill rather than a coloured wash', () => {
+it('gives a colourless label a neutral pill', () => {
   render(
     <CardTile
       data={data({ labels: [{ id: 'l2', title: 'URGENT', color: null }] }) as never}
@@ -147,15 +135,9 @@ it('gives a colourless label a bordered pill rather than a coloured wash', () =>
     />,
     { wrapper: ThemeWrapper },
   );
-  expect(screen.getByTestId('label-chip-l2')).toHaveStyle({ borderColor: lightTheme.colors.border });
+  expect(screen.getByTestId('label-chip-l2')).toHaveStyle({ backgroundColor: lightTheme.colors.border });
 });
 
-// A column rebuilds `data` on every observed change, so a bare React.memo
-// (default shallow compare over { data, onPress }) never bails: a NEW `data`
-// wrapper always looks "different" even when nothing the tile renders actually
-// changed. useTranslation() is called unconditionally at the top of the
-// component, so its call count is a direct proxy for "did the tile's function
-// body actually run".
 it('does not re-render when a new data object carries identical primitives', () => {
   const onPress = jest.fn();
   const { rerender } = render(<CardTile data={data() as never} onPress={onPress} />, {
@@ -168,13 +150,6 @@ it('does not re-render when a new data object carries identical primitives', () 
   expect(mockUseTranslation.mock.calls.length).toBe(callsAfterMount);
 });
 
-// WatermelonDB keeps one JS instance per row (its identity map), so an
-// optimistic local write mutates `model` in place rather than replacing it.
-// If `card` were that live instance, prev.data.card and next.data.card would
-// be the same object read twice — both already showing 'After' by the time
-// the comparator runs, so it would bail and the tile would stay stale.
-// toCardTileCard takes a fresh copy of the fields on every call, so the two
-// renders compare two different snapshots instead of one object with itself.
 it('re-renders and shows the new title when the underlying model is mutated', () => {
   const onPress = jest.fn();
   const model: any = {
@@ -192,4 +167,33 @@ it('re-renders and shows the new title when the underlying model is mutated', ()
   );
 
   expect(screen.getByText('After')).toBeTruthy();
+});
+
+it('shows that a card is done', () => {
+  render(<CardTile data={data({ card: { doneAt: 1000 } }) as never} onPress={jest.fn()} />, { wrapper: ThemeWrapper });
+  expect(screen.getByTestId('card-done-mark')).toBeTruthy();
+  expect(screen.getByText('Payer le loyer')).toHaveStyle({ textDecorationLine: 'line-through' });
+});
+
+it('counts the tasks of the description', () => {
+  render(<CardTile data={data({ card: { tasks: { done: 9, total: 17 } } }) as never} onPress={jest.fn()} />, { wrapper: ThemeWrapper });
+  expect(screen.getByText('9/17')).toBeTruthy();
+});
+
+it('toggles done from its own checkbox without opening the card', () => {
+  const onPress = jest.fn();
+  const onToggleDone = jest.fn();
+  render(<CardTile data={data() as never} onPress={onPress} onToggleDone={onToggleDone} />, { wrapper: ThemeWrapper });
+  fireEvent.press(screen.getByTestId('card-toggle-c1'));
+  expect(onToggleDone).toHaveBeenCalledTimes(1);
+  expect(onPress).not.toHaveBeenCalled();
+});
+
+it('lets a screen reader mark the card done, since its checkbox is inside the card', () => {
+  const onToggleDone = jest.fn();
+  render(<CardTile data={data() as never} onPress={jest.fn()} onToggleDone={onToggleDone} />, { wrapper: ThemeWrapper });
+  const tile = screen.getAllByRole('button')[0];
+  expect(tile.props.accessibilityActions).toEqual([{ name: 'toggleDone', label: 'card.markDone' }]);
+  fireEvent(tile, 'accessibilityAction', { nativeEvent: { actionName: 'toggleDone' } });
+  expect(onToggleDone).toHaveBeenCalled();
 });

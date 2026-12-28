@@ -42,12 +42,16 @@ export function describeMutationError(error: unknown): string {
   const status = statusOf(error);
 
   switch (status) {
+    case 400:
+      return i18n.t('common.errorRejected');
     case 401:
       return i18n.t('common.errorAuth');
     case 403:
       return i18n.t('common.errorPermission');
     case 404:
       return i18n.t('common.errorNotFound');
+    case 413:
+      return i18n.t('common.errorTooLarge');
     case 429: {
       const retryAfter = error instanceof HttpError ? error.retryAfter : undefined;
       return retryAfter

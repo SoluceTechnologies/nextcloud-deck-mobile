@@ -13,7 +13,7 @@ import { X } from 'lucide-react-native';
 
 import { useSettingsStore } from '@/stores/settingsStore';
 import IconButton from './IconButton';
-import ScreenHeader from './ScreenHeader';
+import Typography from './Typography';
 
 interface SheetProps {
   visible: boolean;
@@ -26,6 +26,7 @@ interface SheetProps {
 const OPEN_SPRING = { damping: 28, stiffness: 260, mass: 0.9 };
 
 const IOS = Platform.OS === 'ios';
+const SHEET_MAX_WIDTH = 640;
 
 function Sheet({ visible, onClose, title, children, footer }: SheetProps) {
   const { colors, radius } = useTheme();
@@ -82,21 +83,22 @@ function Sheet({ visible, onClose, title, children, footer }: SheetProps) {
             ]}
           >
             <View style={[styles.grabber, { backgroundColor: colors.border }]} />
-            <ScreenHeader
-              title={title}
-              left={
-                <IconButton
-                  variant="ghost"
-                  glass
-                  round
-                  size={40}
-                  onPress={onClose}
-                  accessibilityLabel={t('common.close')}
-                >
-                  <X size={22} color={colors.text} />
-                </IconButton>
-              }
-            />
+            <View style={styles.header}>
+              <Typography variant="h4" numberOfLines={2} style={styles.flex}>
+                {title}
+              </Typography>
+              <IconButton
+                variant="ghost"
+                round
+                size={36}
+                hitSlop={4}
+                onPress={onClose}
+                accessibilityRole="button"
+                accessibilityLabel={t('common.close')}
+              >
+                <X size={20} color={colors.text} />
+              </IconButton>
+            </View>
             <ScrollView
               style={styles.scroll}
               contentContainerStyle={[styles.content, { paddingBottom: footer ? 12 : 16 }]}
@@ -122,12 +124,22 @@ const styles = StyleSheet.create({
   anchor: { flex: 1, justifyContent: 'flex-end' },
   sheet: {
     width: '100%',
+    maxWidth: SHEET_MAX_WIDTH,
+    alignSelf: 'center',
     maxHeight: '100%',
     paddingTop: 8,
   },
   scroll: { flexGrow: 0, flexShrink: 1 },
   content: { paddingHorizontal: 16, gap: 12 },
   footer: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 16, gap: 12 },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: 16,
+    paddingTop: 4,
+    paddingBottom: 12,
+  },
   grabber: {
     width: 40,
     height: 4,

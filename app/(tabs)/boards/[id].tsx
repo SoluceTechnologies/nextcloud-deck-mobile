@@ -1,74 +1,70 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
-import {
-  FlatList,
-  type LayoutChangeEvent,
-  type ListRenderItemInfo,
-  StyleSheet,
-  useWindowDimensions,
-  View,
-} from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { type ListRenderItemInfo, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter, useFocusEffect } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import Reanimated, {
-  useAnimatedRef,
-  useAnimatedScrollHandler,
-  useAnimatedStyle,
-} from 'react-native-reanimated';
-import { GestureDetector } from 'react-native-gesture-handler';
+import { CalendarRange, ListFilter } from 'lucide-react-native';
 
-import { useAccountStore } from '@/stores/accountStore';
-import { boardContentKey, useUiStore } from '@/stores/uiStore';
 import { useDatabase } from '@/database/DatabaseProvider';
-import { useBoardCards, useBoards } from '@/database/hooks/useBoards';
 import { useBoardStacks } from '@/database/hooks/useBoardContent';
 import { useBoardCardRelations } from '@/database/hooks/useBoardRelations';
-import type Board from '@/database/models/Board';
+import { useBoardCards, useBoards } from '@/database/hooks/useBoards';
+import type Card from '@/database/models/Card';
 import type Stack from '@/database/models/Stack';
-import { useStackActions } from '@/features/board/hooks/useStackActions';
-import { useCardActions } from '@/features/board/hooks/useCardActions';
+import {
+  facetOptions, filterCards, fullIndexOf, hasFilters, NO_FILTERS, type BoardFilters,
+} from '@/features/board/boardFilters';
+import { BoardColumns, COLUMN_GAP, columnWidthFor } from '@/features/board/components/BoardColumns';
+import { BoardHeader } from '@/features/board/components/BoardHeader';
+import { BoardToolbar } from '@/features/board/components/BoardToolbar';
+import { toCardTileCard, type CardTileData } from '@/features/board/components/CardTile';
+import { StackActionsSheet } from '@/features/board/components/StackActionsSheet';
 import { StackColumn } from '@/features/board/components/StackColumn';
 import { StackFormSheet } from '@/features/board/components/StackFormSheet';
-import { StackActionsSheet } from '@/features/board/components/StackActionsSheet';
-import { toCardTileCard, type CardTileData } from '@/features/board/components/CardTile';
-import { DragProvider, useDrag, useDragActiveData } from '@/features/board/dnd/DragContext';
-import { DragOverlay } from '@/features/board/dnd/DragOverlay';
-import { StackSlot } from '@/features/board/dnd/StackSlot';
+import { DragProvider } from '@/features/board/dnd/DragContext';
 import type { DropResult } from '@/features/board/dnd/dragController';
-import { edgeDirection, orderFor } from '@/features/board/dnd/dropTarget';
-import { useStackDragGesture, type StackDragSource } from '@/features/board/dnd/useStackDragGesture';
+import { DragOverlay } from '@/features/board/dnd/DragOverlay';
+import { orderFor } from '@/features/board/dnd/dropTarget';
+import { StackSlot } from '@/features/board/dnd/StackSlot';
+import type { StackDragSource } from '@/features/board/dnd/useStackDragGesture';
+import { GanttView } from '@/features/board/gantt/GanttView';
+import { useCardActions } from '@/features/board/hooks/useCardActions';
+import { useStackActions } from '@/features/board/hooks/useStackActions';
+import { BoardList } from '@/features/board/list/BoardList';
+import { QuickAddCardFlow } from '@/features/card/components/QuickAddCardFlow';
+import { dueStateOf } from '@/features/card/dueState';
 import { recordRecentBoard } from '@/features/today/recentBoards';
+import { WIDE_LAYOUT_MIN_WIDTH } from '@/hooks/useWideLayout';
 import { useIsOnline } from '@/services/shared/network';
+import { useAccountStore } from '@/stores/accountStore';
+import { useSettingsStore } from '@/stores/settingsStore';
+import { boardContentKey, useUiStore } from '@/stores/uiStore';
 import { requestBoardSnapshot } from '@/sync/scheduler';
-import { nativeTabsEnabled } from '@/utils/nativeTabs';
-import { Button, ScreenHeader, Spinner, ViewContainer } from '@/ui/components';
-
-const PEEK = 40;
-const GAP = 12;
-const TABLET_MIN_WIDTH = 600;
-const TABLET_VISIBLE_COLUMNS = 3;
-const DRAG_ZOOM = 0.9;
-
-function getColumnWidth(windowWidth: number): number {
-  if (windowWidth < TABLET_MIN_WIDTH) return windowWidth - PEEK;
-  const n = TABLET_VISIBLE_COLUMNS;
-  return Math.floor((windowWidth - GAP * (n + 1)) / n);
-}
+import { EmptyState, ScreenHeader, Spinner, ViewContainer } from '@/ui/components';
 
 type FormTarget = { kind: 'list' } | { kind: 'card'; stackId: string } | { kind: 'rename'; stack: Stack };
 
 export default function BoardScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, stack: initialStackId } = useLocalSearchParams<{ id: string; stack?: string }>();
   const router = useRouter();
   const { t } = useTranslation();
   const { width: windowWidth } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const contentWidth = windowWidth - insets.left - insets.right;
   const accountId = useAccountStore((s) => s.activeAccountId);
 
-  const board = useBoards(accountId).find((b) => b.id === id);
+  const boards = useBoards(accountId);
+  const board = boards.find((b) => b.id === id);
   const boardLocalId = board?.id ?? null;
 
   const stacks = useBoardStacks(accountId, boardLocalId);
   const cards = useBoardCards(accountId, boardLocalId);
+  const layout = useSettingsStore((s) => s.boardLayout);
+  const setLayout = useSettingsStore((s) => s.setBoardLayout);
+  const ganttScale = useSettingsStore((s) => s.ganttScale);
+  const setGanttScale = useSettingsStore((s) => s.setGanttScale);
+  const [filters, setFilters] = useState<BoardFilters>(NO_FILTERS);
+  const [addVisible, setAddVisible] = useState(false);
   const { labelsByCard, assigneesByCard } = useBoardCardRelations(accountId, boardLocalId);
   const stackActions = useStackActions(accountId, boardLocalId);
   const cardActions = useCardActions(accountId);
@@ -85,17 +81,38 @@ export default function BoardScreen() {
   const db = useDatabase();
   const boardRemoteId = board?.remoteId ?? '';
   useEffect(() => {
-    if (accountId && board?.id) {
+    if (accountId && board?.id && board.accountId === accountId) {
       void recordRecentBoard(db, accountId, board.id).catch(() => undefined);
+      useSettingsStore.getState().setLastBoard(accountId, board.id);
     }
     if (!accountId || !boardRemoteId) return;
     requestBoardSnapshot(accountId, boardRemoteId);
     return () => useUiStore.getState().setActiveBoardRemoteId(null);
-  }, [accountId, boardRemoteId, board?.id]);
+  }, [accountId, boardRemoteId, board?.id, board?.accountId, db]);
+
+  const seen = useRef(false);
+  if (board) seen.current = true;
+  const missing = !board && (seen.current || boards.length > 0);
+  useFocusEffect(
+    useCallback(() => {
+      if (missing) router.dismissTo('/(tabs)/boards');
+    }, [missing, router]),
+  );
+
+  const relations = useMemo(() => ({ labelsByCard, assigneesByCard }), [labelsByCard, assigneesByCard]);
+  const visibleCards = useMemo(
+    () => filterCards(cards, stacks, relations, filters, Date.now()),
+    [cards, stacks, relations, filters],
+  );
+  const options = useMemo(
+    () => facetOptions(stacks, cards, relations, (preset) => t(`search.date.${preset}`)),
+    [stacks, cards, relations, t],
+  );
+  const filtered = hasFilters(filters);
 
   const cardTilesByStack = useMemo(() => {
     const map = new Map<string, CardTileData[]>();
-    for (const card of cards) {
+    for (const card of visibleCards) {
       const data: CardTileData = {
         card: toCardTileCard(card),
         labels: (labelsByCard.get(card.id) ?? []).map((label) => ({
@@ -113,7 +130,7 @@ export default function BoardScreen() {
       else map.set(card.stackId, [data]);
     }
     return map;
-  }, [cards, labelsByCard, assigneesByCard]);
+  }, [visibleCards, labelsByCard, assigneesByCard]);
 
   const handleCardPress = useCallback((cardId: string) => router.push(`/card/${cardId}`), [router]);
   const handleAddCard = useCallback((stackId: string) => setFormTarget({ kind: 'card', stackId }), []);
@@ -122,7 +139,7 @@ export default function BoardScreen() {
     setMenuVisible(true);
   }, []);
 
-  const columnWidth = getColumnWidth(windowWidth);
+  const columnWidth = columnWidthFor(windowWidth);
 
   const online = useIsOnline();
   const fetchedAt = useUiStore((s) =>
@@ -132,13 +149,13 @@ export default function BoardScreen() {
 
   const renderStack = useCallback(
     ({ item, index }: ListRenderItemInfo<Stack>) => (
-      <StackSlot stackId={item.id} index={index} anchor={anchors.get(item.id) ?? index} step={columnWidth + GAP}>
+      <StackSlot stackId={item.id} index={index} anchor={anchors.get(item.id) ?? index} step={columnWidth + COLUMN_GAP}>
         <StackColumn
           stack={item}
           cards={cardTilesByStack.get(item.id) ?? []}
           width={columnWidth}
           onCardPress={handleCardPress}
-          onAddCard={handleAddCard}
+          onAddCard={board?.canEdit ? handleAddCard : undefined}
           draggable={board?.canEdit}
           reorderable={board?.canManage}
           onOpenMenu={board?.canEdit ? handleOpenMenu : undefined}
@@ -154,15 +171,18 @@ export default function BoardScreen() {
       if (!card) return;
 
       const others = cards.filter((c) => c.stackId === toStackId && c.id !== cardId);
+      const visibleIds = visibleCards.filter((c) => c.stackId === toStackId && c.id !== cardId).map((c) => c.id);
+      const position = fullIndexOf(visibleIds, others.map((c) => c.id), index);
       if (toStackId === fromStackId) {
         const currentIndex = others.filter((c) => c.order < card.order).length;
-        if (currentIndex === index) return;
+        const visibleIndex = visibleCards.filter((c) => c.stackId === toStackId).findIndex((c) => c.id === cardId);
+        if (currentIndex === position || visibleIndex === index) return;
       }
 
-      const { local, remote } = orderFor(index, others.map((c) => c.order));
+      const { local, remote } = orderFor(position, others.map((c) => c.order));
       void cardActions.move(card, toStackId, remote, local).catch(() => undefined);
     },
-    [cards, cardActions],
+    [cards, visibleCards, cardActions],
   );
 
   const handleStackDrop = useCallback(
@@ -183,8 +203,29 @@ export default function BoardScreen() {
     [stacks, cardTilesByStack],
   );
 
+  const handleToggleDone = useCallback(
+    (cardId: string) => {
+      const card = cards.find((c) => c.id === cardId);
+      if (card) void cardActions.setDone(card, !card.doneAt).catch(() => undefined);
+    },
+    [cards, cardActions],
+  );
+
+  const handleMoveDates = useCallback(
+    (card: Card, dates: { startdate?: number; duedate?: number }) =>
+      void cardActions.patch(card, dates).catch(() => undefined),
+    [cardActions],
+  );
+
+  const datedCards = useMemo(() => visibleCards.filter((c) => c.startdate || c.duedate), [visibleCards]);
+  const undatedCards = useMemo(() => visibleCards.filter((c) => !c.startdate && !c.duedate), [visibleCards]);
+  const visibleStacks = useMemo(
+    () => (filters.list ? stacks.filter((s) => s.id === filters.list) : stacks),
+    [stacks, filters.list],
+  );
+
   const menuStack = stacks.find((s) => s.id === menuStackId) ?? null;
-  const menuCards = menuStack ? cards.filter((c) => c.stackId === menuStack.id) : [];
+  const menuCards = menuStack ? visibleCards.filter((c) => c.stackId === menuStack.id) : [];
 
   if (!board) {
     return (
@@ -199,27 +240,107 @@ export default function BoardScreen() {
     );
   }
 
+  const done = cards.filter((c) => c.doneAt).length;
+  const overdue = cards.filter(
+    (c) => dueStateOf(c.duedate ?? null, c.doneAt ?? null, Date.now()).kind === 'overdue',
+  ).length;
+
+  const header = (
+    <View style={styles.header}>
+      <BoardHeader
+        title={board.title}
+        overdue={overdue}
+        done={done}
+        total={cards.length}
+        onBack={() => router.back()}
+        onAddCard={board.canEdit && stacks.length > 0 ? () => setAddVisible(true) : undefined}
+      />
+      <BoardToolbar
+        layout={layout}
+        onLayoutChange={setLayout}
+        filters={filters}
+        onFiltersChange={setFilters}
+        options={options}
+        undatedCards={undatedCards}
+        onOpenCard={handleCardPress}
+        onSearch={() => router.navigate({ pathname: '/search', params: { board: board.id } })}
+      />
+    </View>
+  );
+
+  const empty = filtered ? (
+    <EmptyState icon={<ListFilter />} title={t('board.noMatch')} description={t('board.noMatchHint')} />
+  ) : layout === 'gantt' ? (
+    <EmptyState icon={<CalendarRange />} title={t('gantt.empty')} description={t('gantt.emptyHint')} />
+  ) : (
+    <EmptyState loading={loadingContent} title={t('board.emptyList')} />
+  );
+
+  const addList = board.canManage ? () => setFormTarget({ kind: 'list' }) : undefined;
+
   return (
     <ViewContainer>
+      {layout === 'gantt' ? (
+        <SafeAreaView edges={['top', 'left', 'right']} style={styles.flex}>
+          {header}
+          <GanttView
+            cards={datedCards}
+            stacks={stacks}
+            assigneesByCard={assigneesByCard}
+            scale={ganttScale}
+            viewport={contentWidth}
+            wide={contentWidth >= WIDE_LAYOUT_MIN_WIDTH}
+            bottomInset={insets.bottom}
+            empty={empty}
+            onScaleChange={setGanttScale}
+            onOpenCard={handleCardPress}
+            onMoveDates={board.canEdit ? handleMoveDates : undefined}
+          />
+        </SafeAreaView>
+      ) : layout === 'list' ? (
+        <DragProvider key="list" enabled={board.canEdit} onDrop={handleDrop}>
+          <SafeAreaView edges={['top', 'left', 'right']} style={styles.flex}>
+            {header}
+            <BoardList
+              stacks={visibleStacks}
+              cardsByStack={cardTilesByStack}
+              filtered={filtered}
+              draggable={board.canEdit}
+              bottomInset={insets.bottom}
+              empty={empty}
+              onOpenCard={handleCardPress}
+              onToggleDone={board.canEdit ? handleToggleDone : undefined}
+              onAddCard={board.canEdit ? handleAddCard : undefined}
+              onOpenMenu={board.canEdit ? handleOpenMenu : undefined}
+              onAddList={addList}
+              initialStackId={initialStackId}
+            />
+          </SafeAreaView>
+          <DragOverlay tinted checkbox />
+        </DragProvider>
+      ) : (
       <DragProvider
+        key="board"
         enabled={board.canEdit}
         onDrop={handleDrop}
         onStackDrop={handleStackDrop}
       >
         <BoardColumns
-          board={board}
-          stacks={stacks}
+          header={header}
+          stacks={visibleStacks}
           orderVersion={orderVersion}
           columnWidth={columnWidth}
           windowWidth={windowWidth}
           renderStack={renderStack}
-          canReorder={board.canManage}
+          canReorder={board.canManage && !filters.list}
           stackSourceOf={stackSourceOf}
           loading={loadingContent}
-          onAddList={() => setFormTarget({ kind: 'list' })}
+          onAddList={filtered ? undefined : addList}
+          initialStackId={initialStackId}
         />
         <DragOverlay />
       </DragProvider>
+      )}
 
       {menuStack ? (
         <StackActionsSheet
@@ -242,6 +363,13 @@ export default function BoardScreen() {
           onDelete={() => void stackActions.remove(menuStack).catch(() => undefined)}
         />
       ) : null}
+
+      <QuickAddCardFlow
+        visible={addVisible}
+        accountId={accountId}
+        boardLocalId={board.id}
+        onClose={() => setAddVisible(false)}
+      />
 
       <StackFormSheet
         visible={formTarget !== null}
@@ -267,153 +395,8 @@ export default function BoardScreen() {
   );
 }
 
-type BoardColumnsProps = {
-  board: Pick<Board, 'title'>;
-  stacks: Stack[];
-  orderVersion: number;
-  columnWidth: number;
-  windowWidth: number;
-  renderStack: (info: ListRenderItemInfo<Stack>) => ReactElement;
-  canReorder: boolean;
-  stackSourceOf: (stackId: string) => StackDragSource | null;
-  loading: boolean;
-  onAddList: () => void;
-};
-
-function BoardColumns({
-  board,
-  stacks,
-  orderVersion,
-  columnWidth,
-  windowWidth,
-  renderStack,
-  canReorder,
-  stackSourceOf,
-  loading,
-  onAddList,
-}: BoardColumnsProps) {
-  const { t } = useTranslation();
-  const router = useRouter();
-  const { frame, x, y, startX, target, zoom, stackOrder, scrollColumnBy } = useDrag();
-  const activeData = useDragActiveData();
-  const listRef = useAnimatedRef<FlatList<Stack>>();
-  const listHeightRef = useRef(0);
-  const insets = useSafeAreaInsets();
-  const tabBarInset = nativeTabsEnabled() ? insets.bottom : 0;
-  const bottomInset = 12 + tabBarInset;
-  const boardRef = useRef<View>(null);
-  const stackDragGesture = useStackDragGesture({
-    enabled: canReorder,
-    boardRef,
-    listRef,
-    viewportWidth: windowWidth,
-    zoomOut: DRAG_ZOOM,
-    bottomInset,
-    sourceOf: stackSourceOf,
-  });
-
-  useEffect(() => {
-    const stackIds = stacks.map((s) => s.id);
-    const geometry = { gap: GAP, columnWidth, columnCount: stacks.length };
-    frame.modify((f) => {
-      'worklet';
-      f.stackIds = stackIds;
-      f.geometry = geometry;
-      return f;
-    });
-    stackOrder.value = stackIds;
-  }, [frame, stackOrder, stacks, columnWidth, orderVersion]);
-
-  useEffect(() => {
-    if (activeData === null || !('card' in activeData)) return undefined;
-
-    let lastHorizontalScrollAt = 0;
-    const interval = setInterval(() => {
-      const dirX = edgeDirection(x.value, windowWidth, 48);
-      if (dirX !== 0) {
-        const now = Date.now();
-        if (now - lastHorizontalScrollAt >= 600) {
-          lastHorizontalScrollAt = now;
-          listRef.current?.scrollToOffset({
-            offset: frame.value.scrollX + dirX * (columnWidth + GAP),
-            animated: true,
-          });
-        }
-      }
-
-      const dirY = edgeDirection(y.value - frame.value.listTopY, listHeightRef.current, 64);
-      if (dirY !== 0) {
-        const stackId = target.value?.stackId;
-        if (stackId) scrollColumnBy(stackId, dirY * 120);
-      }
-    }, 100);
-
-    return () => clearInterval(interval);
-  }, [activeData, x, y, target, frame, windowWidth, columnWidth, scrollColumnBy, listRef]);
-
-  const zoomStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: startX.value * (1 - zoom.value) }, { scale: zoom.value }],
-  }));
-
-  const onScroll = useAnimatedScrollHandler((e) => {
-    frame.modify((f) => {
-      'worklet';
-      f.scrollX = e.contentOffset.x;
-      return f;
-    });
-  });
-
-  return (
-    <SafeAreaView edges={['top']} style={styles.flex}>
-      <ScreenHeader title={board.title} onBack={() => router.back()} />
-
-      <GestureDetector gesture={stackDragGesture}>
-        <View ref={boardRef} style={styles.flex} collapsable={false}>
-          <Reanimated.View style={[styles.zoomable, zoomStyle]}>
-            <Reanimated.FlatList<Stack>
-              ref={listRef}
-              horizontal
-              style={styles.overflowVisible}
-              data={stacks}
-              keyExtractor={(item) => item.id}
-              renderItem={renderStack}
-              removeClippedSubviews={false}
-              onScroll={onScroll}
-              scrollEventThrottle={16}
-              onLayout={(e: LayoutChangeEvent) => {
-                listHeightRef.current = e.nativeEvent.layout.height;
-              }}
-              contentContainerStyle={[styles.listContent, { paddingBottom: bottomInset }]}
-              snapToInterval={columnWidth + GAP}
-              snapToAlignment="start"
-              decelerationRate="fast"
-              disableIntervalMomentum
-              showsHorizontalScrollIndicator={false}
-              initialNumToRender={3}
-              ListEmptyComponent={
-                loading ? (
-                  <View testID="board-loading" style={[styles.loading, { width: columnWidth }]}>
-                    <Spinner />
-                  </View>
-                ) : null
-              }
-              ListFooterComponent={
-                <View style={{ width: columnWidth }}>
-                  <Button variant="secondary" title={t('board.addList')} onPress={onAddList} />
-                </View>
-              }
-            />
-          </Reanimated.View>
-        </View>
-      </GestureDetector>
-    </SafeAreaView>
-  );
-}
-
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  zoomable: { flex: 1, transformOrigin: [0, 0, 0] },
-  overflowVisible: { overflow: 'visible' },
-  listContent: { paddingHorizontal: GAP, gap: GAP },
+  header: { gap: 4, paddingBottom: 8 },
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingTop: 48 },
 });
