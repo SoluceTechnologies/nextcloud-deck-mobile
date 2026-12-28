@@ -463,3 +463,41 @@ it('sends another card changed while a refused one backs off, without waiting', 
   expect(other.destroyed).toBe(true);
   expect(mockExecute).toHaveBeenCalledTimes(2);
 });
+
+it('settles a conflict once, so the text typed afterwards is sent', async () => {
+  const both: Intent = { kind: 'patchCard', cardId: 'c1', fields: ['title', 'description'], base: { title: 'a', description: 'b' } };
+  const card = entryRow('9', both, { title: 'mine', description: 'new' });
+  const first = entryRow('1', both, { serverValuesJson: JSON.stringify({ title: 'theirs', description: 'b' }) });
+  const rows = [first];
+  const onConflict = jest.fn();
+  mockExecute.mockRejectedValueOnce(new HttpError(502, 'Bad gateway')).mockResolvedValue(undefined);
+
+  await drainOutbox({ db: makeDb(rows, card), account, onConflict, now: () => 5000 });
+  expect(card.title).toBe('theirs');
+
+  card.title = 'my new title';
+  rows.push(entryRow('2', { kind: 'patchCard', cardId: 'c1', fields: ['title'], base: { title: 'theirs' } }));
+  await drainOutbox({ db: makeDb(rows, card), account, onConflict, now: () => 900_000 });
+
+  expect(card.title).toBe('my new title');
+  expect(mockExecute.mock.calls[1][1].fields).toEqual(['description', 'title']);
+  expect(onConflict).toHaveBeenCalledTimes(1);
+});
+
+it('shows the server title even if another field was changed meanwhile, but not over a newer title', async () => {
+  const title: Intent = { kind: 'patchCard', cardId: 'c1', fields: ['title'], base: { title: 'a' } };
+  const run = async (newer: Intent) => {
+    const card = entryRow('9', title, { title: 'mine' });
+    const old = entryRow('1', title, { serverValuesJson: JSON.stringify({ title: 'theirs' }) });
+    const db = makeDb([old], card);
+    let reads = 0;
+    db.get = jest.fn(() => ({
+      find: async () => card,
+      query: () => ({ fetch: async () => (reads++ === 0 ? [old] : [old, entryRow('2', newer)]) }),
+    }));
+    await drainOutbox({ db, account });
+    return card.title;
+  };
+  expect(await run({ kind: 'patchCard', cardId: 'c1', fields: ['color'], base: { color: null } })).toBe('theirs');
+  expect(await run(title)).toBe('mine');
+});

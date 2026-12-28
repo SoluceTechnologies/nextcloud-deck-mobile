@@ -372,7 +372,7 @@
       "markAllDone": "Alle Karten als erledigt markieren",
       "archiveAll": "Alle Karten archivieren",
       "archiveAllTitle": "Alle Karten archivieren?",
-      "archiveAllMessage": "Alle Karten in „{{title}}“ werden archiviert und im Board ausgeblendet.",
+      "archiveAllMessage": "Die angezeigten Karten in „{{title}}“ werden archiviert und im Board ausgeblendet.",
       "archive": "Archivieren",
       "delete": "Liste löschen",
       "deleteTitle": "Diese Liste löschen?",

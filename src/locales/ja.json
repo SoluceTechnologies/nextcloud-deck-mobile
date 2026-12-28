@@ -372,7 +372,7 @@
       "markAllDone": "すべてのカードを完了にする",
       "archiveAll": "すべてのカードをアーカイブ",
       "archiveAllTitle": "すべてのカードをアーカイブしますか？",
-      "archiveAllMessage": "「{{title}}」内のすべてのカードがアーカイブされ、ボードから非表示になります。",
+      "archiveAllMessage": "「{{title}}」に表示中のカードがアーカイブされ、ボードから非表示になります。",
       "archive": "アーカイブ",
       "delete": "リストを削除",
       "deleteTitle": "このリストを削除しますか？",

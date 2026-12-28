@@ -1,7 +1,7 @@
 import * as SecureStore from 'expo-secure-store';
 import { asyncStorage as AsyncStorage, storage } from '@/storage';
 import type { Account } from '@/types';
-import { fetchUserInfo } from './nextcloud';
+import { fetchUserInfo, revokeAppPassword } from './nextcloud';
 import { hostKeyFromUrl, removePinsForHost } from '@/services/shared/certPins';
 import { removeCleartextConsent } from '@/services/shared/cleartextConsent';
 
@@ -83,14 +83,21 @@ export async function deleteAccount(id: string): Promise<void> {
     ACCOUNT_IDS_KEY,
     JSON.stringify(ids.filter((i) => i !== id))
   );
-  await revokeHostTrustIfUnused(raw);
+  if (!raw) return;
+  let account: Account;
+  try {
+    account = JSON.parse(raw) as Account;
+  } catch {
+    return;
+  }
+  if (account.ownsAppPassword) await revokeAppPassword(account).catch(() => undefined);
+  await revokeHostTrustIfUnused(account);
 }
 
-async function revokeHostTrustIfUnused(rawDeletedAccount: string | null): Promise<void> {
-  if (!rawDeletedAccount) return;
+async function revokeHostTrustIfUnused(deleted: Account): Promise<void> {
   let host: string;
   try {
-    host = hostKeyFromUrl((JSON.parse(rawDeletedAccount) as Account).baseUrl);
+    host = hostKeyFromUrl(deleted.baseUrl);
   } catch {
     return;
   }

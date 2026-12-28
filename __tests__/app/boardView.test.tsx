@@ -9,7 +9,7 @@ import BoardScreen from '../../app/(tabs)/boards/[id]';
 
 jest.mock('../../src/database/hooks/useBoards', () => ({
   useBoards: jest.fn(() => [
-    { id: 'b1', remoteId: 'B1', title: 'Team', color: null, archived: false, shared: false, canEdit: true, canManage: true, lastModified: 0 },
+    { id: 'b1', accountId: 'a1', remoteId: 'B1', title: 'Team', color: null, archived: false, shared: false, canEdit: true, canManage: true, lastModified: 0 },
   ]),
   useBoardCards: jest.fn(() => [
     { id: 'c1', stackId: 's1', title: 'Alpha', order: 0, color: null, archived: false, doneAt: null, duedate: null, startdate: null, attachmentCount: 0, commentsCount: 0, pending: false },
@@ -134,7 +134,7 @@ jest.mock('expo-router', () => {
     router,
     useRouter: () => router,
     useLocalSearchParams: () => ({ id: 'b1' }),
-    useFocusEffect: () => {},
+    useFocusEffect: (effect: () => void) => jest.requireActual('react').useEffect(effect, [effect]),
   };
 });
 
@@ -145,7 +145,7 @@ beforeEach(() => {
   capturedDragProps = null;
   const { useBoards } = require('../../src/database/hooks/useBoards');
   (useBoards as jest.Mock).mockReturnValue([
-    { id: 'b1', remoteId: 'B1', title: 'Team', color: null, archived: false, shared: false, canEdit: true, canManage: true, lastModified: 0 },
+    { id: 'b1', accountId: 'a1', remoteId: 'B1', title: 'Team', color: null, archived: false, shared: false, canEdit: true, canManage: true, lastModified: 0 },
   ]);
   const { useBoardStacks } = require('../../src/database/hooks/useBoardContent');
   (useBoardStacks as jest.Mock).mockReturnValue([
@@ -194,7 +194,7 @@ it('records the board as recently opened on mount', () => {
 it('still records an offline-created board (no remote id yet), but does not request its snapshot', () => {
   const { useBoards } = require('../../src/database/hooks/useBoards');
   (useBoards as jest.Mock).mockReturnValue([
-    { id: 'b1', remoteId: '', title: 'Team', color: null, archived: false, shared: false, canEdit: true, canManage: true, lastModified: 0 },
+    { id: 'b1', accountId: 'a1', remoteId: '', title: 'Team', color: null, archived: false, shared: false, canEdit: true, canManage: true, lastModified: 0 },
   ]);
   const { recordRecentBoard } = require('../../src/features/today/recentBoards');
   const { requestBoardSnapshot } = require('../../src/sync/scheduler');
@@ -225,7 +225,7 @@ it('enables dragging only when the board can be edited', () => {
 it('disables dragging when the board cannot be edited', () => {
   const { useBoards } = require('../../src/database/hooks/useBoards');
   (useBoards as jest.Mock).mockReturnValue([
-    { id: 'b1', remoteId: 'B1', title: 'Team', color: null, archived: false, shared: false, canEdit: false, canManage: true, lastModified: 0 },
+    { id: 'b1', accountId: 'a1', remoteId: 'B1', title: 'Team', color: null, archived: false, shared: false, canEdit: false, canManage: true, lastModified: 0 },
   ]);
   renderScreen();
   expect(capturedDragProps?.enabled).toBe(false);
@@ -239,7 +239,7 @@ it('wires draggable to StackColumn when the board can be edited', () => {
 it('does not wire draggable to StackColumn when the board cannot be edited', () => {
   const { useBoards } = require('../../src/database/hooks/useBoards');
   (useBoards as jest.Mock).mockReturnValue([
-    { id: 'b1', remoteId: 'B1', title: 'Team', color: null, archived: false, shared: false, canEdit: false, canManage: true, lastModified: 0 },
+    { id: 'b1', accountId: 'a1', remoteId: 'B1', title: 'Team', color: null, archived: false, shared: false, canEdit: false, canManage: true, lastModified: 0 },
   ]);
   renderScreen();
   expect(() => getByGestureTestId('drag-c1')).toThrow();
@@ -397,7 +397,7 @@ describe('list actions', () => {
   it('hides the list menu when the board cannot be edited', () => {
     const { useBoards } = require('../../src/database/hooks/useBoards');
     (useBoards as jest.Mock).mockReturnValue([
-      { id: 'b1', remoteId: 'B1', title: 'Team', color: null, archived: false, shared: false, canEdit: false, canManage: false, lastModified: 0 },
+      { id: 'b1', accountId: 'a1', remoteId: 'B1', title: 'Team', color: null, archived: false, shared: false, canEdit: false, canManage: false, lastModified: 0 },
     ]);
     renderScreen();
     expect(screen.queryByLabelText('board.actions.menu')).toBeNull();
@@ -467,4 +467,23 @@ it('goes back to the boards when this one no longer exists', () => {
   (useBoards as jest.Mock).mockReturnValue([{ id: 'other', remoteId: 'B2', title: 'Other', canEdit: true, canManage: true }]);
   renderScreen();
   expect(require('expo-router').router.dismissTo).toHaveBeenCalledWith('/(tabs)/boards');
+});
+
+it('goes back to the boards when the only board disappears', () => {
+  const { useBoards, useBoardCards } = require('../../src/database/hooks/useBoards');
+  (useBoardCards as jest.Mock).mockReturnValue([]);
+  const { rerender } = renderScreen();
+  expect(require('expo-router').router.dismissTo).not.toHaveBeenCalled();
+  (useBoards as jest.Mock).mockReturnValue([]);
+  rerender(<BoardScreen />);
+  expect(require('expo-router').router.dismissTo).toHaveBeenCalledWith('/(tabs)/boards');
+});
+
+it('does not save the board of the previous account as the last one of the new account', () => {
+  const { useBoardCards } = require('../../src/database/hooks/useBoards');
+  (useBoardCards as jest.Mock).mockReturnValue([]);
+  act(() => useAccountStore.getState().setActiveAccountId('a2'));
+  act(() => useSettingsStore.setState({ lastBoard: {} }));
+  renderScreen();
+  expect(useSettingsStore.getState().lastBoard).toEqual({});
 });

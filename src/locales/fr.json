@@ -372,7 +372,7 @@
       "markAllDone": "Marquer toutes les cartes comme terminées",
       "archiveAll": "Archiver toutes les cartes",
       "archiveAllTitle": "Archiver toutes les cartes ?",
-      "archiveAllMessage": "Toutes les cartes de « {{title}} » seront archivées et masquées du tableau.",
+      "archiveAllMessage": "Les cartes affichées dans « {{title}} » seront archivées et masquées du tableau.",
       "archive": "Archiver",
       "delete": "Supprimer la liste",
       "deleteTitle": "Supprimer cette liste ?",

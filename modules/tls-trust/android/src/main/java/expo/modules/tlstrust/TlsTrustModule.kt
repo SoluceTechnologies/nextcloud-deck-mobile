@@ -133,9 +133,19 @@ class TlsTrustModule : Module() {
           params["fileName"] as String,
           UriRequestBody(Uri.parse(params["fileUri"] as String), mimeType),
         )
-        "POST" to body.build()
+        "POST" to OneShotBody(body.build())
       }
     }
+  }
+
+  private class OneShotBody(private val body: RequestBody) : RequestBody() {
+    override fun contentType(): MediaType? = body.contentType()
+
+    override fun contentLength(): Long = body.contentLength()
+
+    override fun writeTo(sink: BufferedSink) = body.writeTo(sink)
+
+    override fun isOneShot(): Boolean = true
   }
 
   private inner class UriRequestBody(private val uri: Uri, private val mimeType: MediaType?) : RequestBody() {
@@ -165,7 +175,6 @@ class TlsTrustModule : Module() {
       val httpUrl = (params["url"] as String).toHttpUrl()
       val client = clientFor(hostKey(httpUrl)).newBuilder()
         .callTimeout(if (upload) 0L else timeoutMs, TimeUnit.MILLISECONDS)
-        .retryOnConnectionFailure(!upload)
         .readTimeout(timeoutMs, TimeUnit.MILLISECONDS)
         .writeTimeout(timeoutMs, TimeUnit.MILLISECONDS)
         .build()
@@ -180,7 +189,7 @@ class TlsTrustModule : Module() {
         override fun onResponse(call: Call, response: Response) {
           try {
             response.use { promise.resolve(describe(it)) }
-          } catch (e: Exception) {
+          } catch (e: Throwable) {
             fail(e, params, promise)
           }
         }
@@ -201,8 +210,8 @@ class TlsTrustModule : Module() {
     )
   }
 
-  private fun fail(error: Exception, params: Map<String, Any?>, promise: Promise) {
-    val untrusted = generateSequence(error as Throwable?) { it.cause }
+  private fun fail(error: Throwable, params: Map<String, Any?>, promise: Promise) {
+    val untrusted = generateSequence<Throwable>(error) { it.cause }
       .firstOrNull { it is UntrustedCertException } as? UntrustedCertException
     if (untrusted == null) {
       promise.reject("REQUEST_FAILED", error.message ?: "request failed", error)

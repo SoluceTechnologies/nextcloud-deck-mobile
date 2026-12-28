@@ -21,6 +21,7 @@ import { listShift, targetAt, type DragRegistry } from '../dnd/dragController';
 import { edgeDirection, withUnmeasured } from '../dnd/dropTarget';
 
 const ROW_GAP = 8;
+const START_HOLD_MS = 2000;
 const AUTO_SCROLL_EDGE = 72;
 const AUTO_SCROLL_STEP = 90;
 
@@ -166,6 +167,13 @@ export function BoardList({
     const index = rowsRef.current.findIndex((row) => row.kind === 'header' && row.stack.id === startStackId.current);
     if (index > 0) listRef.current?.scrollToIndex({ index, animated: false });
   }, [listRef]);
+  const releaseStartList = useCallback(() => {
+    startStackId.current = undefined;
+  }, []);
+  useEffect(() => {
+    const id = setTimeout(releaseStartList, START_HOLD_MS);
+    return () => clearTimeout(id);
+  }, [releaseStartList]);
 
   const onScroll = useAnimatedScrollHandler((event) => {
     const scrollY = event.contentOffset.y;
@@ -282,9 +290,8 @@ export function BoardList({
         initialNumToRender={14}
         testID="board-list"
         onContentSizeChange={holdStartList}
-        onTouchStart={() => {
-          startStackId.current = undefined;
-        }}
+        onTouchStart={releaseStartList}
+        onScrollBeginDrag={releaseStartList}
         onScrollToIndexFailed={({ index, averageItemLength }) =>
           listRef.current?.scrollToOffset({ offset: index * averageItemLength, animated: false })
         }

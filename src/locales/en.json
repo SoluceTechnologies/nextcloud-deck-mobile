@@ -372,7 +372,7 @@
       "markAllDone": "Mark all cards as done",
       "archiveAll": "Archive all cards",
       "archiveAllTitle": "Archive all cards?",
-      "archiveAllMessage": "Every card in \"{{title}}\" will be archived and hidden from the board.",
+      "archiveAllMessage": "The cards shown in \"{{title}}\" will be archived and hidden from the board.",
       "archive": "Archive",
       "delete": "Delete list",
       "deleteTitle": "Delete this list?",

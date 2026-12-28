@@ -103,25 +103,47 @@ async function storeMerged(
 
 const PATCHED_FIELDS = ['title', 'description', 'duedate', 'startdate', 'doneAt', 'color'] as const;
 
-async function showServerValues(
+type PatchIntent = Extract<Intent, { kind: 'patchCard' }>;
+
+function patchedFieldsIn(row: OutboxEntry): string[] {
+  try {
+    const intent = JSON.parse(row.payloadJson) as Intent;
+    return intent.kind === 'patchCard' ? intent.fields : [];
+  } catch {
+    return [];
+  }
+}
+
+async function settleConflict(
   db: Database,
-  cardId: string,
-  fields: readonly string[],
+  row: OutboxEntry,
+  intent: PatchIntent,
+  conflicted: readonly string[],
   serverValues: Record<string, unknown>,
   known: ReadonlyMap<string, OutboxEntry>,
 ): Promise<void> {
   await safeWrite(
     db,
     async () => {
-      const entries = await db.get<OutboxEntry>('outbox').query(Q.where('entity_id', cardId)).fetch();
-      if (entries.some((entry) => !known.has(entry.id))) return;
-      const card = await db.get<Card>('cards').find(cardId).catch(() => null);
-      await card?.update((row: any) => {
-        for (const field of PATCHED_FIELDS) if (fields.includes(field)) row[field] = serverValues[field];
-      });
+      const entries = await db.get<OutboxEntry>('outbox').query(Q.where('entity_id', intent.cardId)).fetch();
+      const newer = new Set(entries.filter((entry) => !known.has(entry.id)).flatMap(patchedFieldsIn));
+      const settled = PATCHED_FIELDS.filter((field) => conflicted.includes(field) && !newer.has(field));
+      const isSettled = (field: string) => (settled as string[]).includes(field);
+      const card = await db.get<Card>('cards').find(intent.cardId).catch(() => null);
+      await db.batch([
+        ...(card
+          ? [card.prepareUpdate((r: any) => settled.forEach((field) => (r[field] = serverValues[field])))]
+          : []),
+        row.prepareUpdate((r: OutboxEntry) => {
+          r.payloadJson = JSON.stringify({ ...intent, fields: intent.fields.filter((field) => !isSettled(field)) });
+          r.serverValuesJson = JSON.stringify(
+            Object.fromEntries(Object.entries(serverValues).filter(([field]) => !isSettled(field))),
+          );
+        }),
+      ]);
     },
     10000,
-    'outbox:conflictShow',
+    'outbox:conflict',
   );
 }
 
@@ -197,7 +219,7 @@ async function drainOnce({ db, account, now, onConflict }: DrainParams): Promise
     const resolved = resolveConflict(intent, serverValues);
     if (resolved.conflictedFields.length > 0 && intent.kind === 'patchCard') {
       onConflict?.({ cardId: intent.cardId, fields: resolved.conflictedFields });
-      await showServerValues(db, intent.cardId, resolved.conflictedFields, serverValues, byId);
+      await settleConflict(db, row, intent, resolved.conflictedFields, serverValues, byId);
     }
     if (resolved.intent === null) {
       await safeWrite(db, () => row.destroyPermanently(), 10000, 'outbox:conflictDrop');

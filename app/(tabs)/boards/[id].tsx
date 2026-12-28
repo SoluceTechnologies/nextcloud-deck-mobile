@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { type ListRenderItemInfo, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter, useFocusEffect } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { CalendarRange, ListFilter } from 'lucide-react-native';
 
@@ -81,19 +81,23 @@ export default function BoardScreen() {
   const db = useDatabase();
   const boardRemoteId = board?.remoteId ?? '';
   useEffect(() => {
-    if (accountId && board?.id) {
+    if (accountId && board?.id && board.accountId === accountId) {
       void recordRecentBoard(db, accountId, board.id).catch(() => undefined);
       useSettingsStore.getState().setLastBoard(accountId, board.id);
     }
     if (!accountId || !boardRemoteId) return;
     requestBoardSnapshot(accountId, boardRemoteId);
     return () => useUiStore.getState().setActiveBoardRemoteId(null);
-  }, [accountId, boardRemoteId, board?.id]);
+  }, [accountId, boardRemoteId, board?.id, board?.accountId, db]);
 
-  const missing = boards.length > 0 && !board;
-  useEffect(() => {
-    if (missing) router.dismissTo('/(tabs)/boards');
-  }, [missing, router]);
+  const seen = useRef(false);
+  if (board) seen.current = true;
+  const missing = !board && (seen.current || boards.length > 0);
+  useFocusEffect(
+    useCallback(() => {
+      if (missing) router.dismissTo('/(tabs)/boards');
+    }, [missing, router]),
+  );
 
   const relations = useMemo(() => ({ labelsByCard, assigneesByCard }), [labelsByCard, assigneesByCard]);
   const visibleCards = useMemo(

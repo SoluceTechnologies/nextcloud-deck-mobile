@@ -98,3 +98,16 @@ it('stays on the start list while cards grow above it, until the user touches th
   expect(scrollToIndex).toHaveBeenCalledTimes(2);
   scrollToIndex.mockRestore();
 });
+
+it.each(['scrollBeginDrag', 'time'])('lets go of the start list without a touch, on %s', (how) => {
+  jest.useFakeTimers();
+  const scrollToIndex = jest.spyOn(FlatList.prototype, 'scrollToIndex').mockImplementation(() => undefined);
+  renderList({ initialStackId: 's2' });
+  const list = screen.getByTestId('board-list');
+  if (how === 'time') jest.advanceTimersByTime(2000);
+  else fireEvent(list, 'scrollBeginDrag');
+  fireEvent(list, 'contentSizeChange', 400, 900);
+  expect(scrollToIndex).not.toHaveBeenCalled();
+  scrollToIndex.mockRestore();
+  jest.useRealTimers();
+});

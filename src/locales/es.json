@@ -372,7 +372,7 @@
       "markAllDone": "Marcar todas las tarjetas como terminadas",
       "archiveAll": "Archivar todas las tarjetas",
       "archiveAllTitle": "¿Archivar todas las tarjetas?",
-      "archiveAllMessage": "Todas las tarjetas de «{{title}}» se archivarán y se ocultarán del tablero.",
+      "archiveAllMessage": "Las tarjetas mostradas en «{{title}}» se archivarán y se ocultarán del tablero.",
       "archive": "Archivar",
       "delete": "Eliminar lista",
       "deleteTitle": "¿Eliminar esta lista?",

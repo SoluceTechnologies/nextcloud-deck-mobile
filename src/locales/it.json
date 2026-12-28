@@ -372,7 +372,7 @@
       "markAllDone": "Segna tutte le schede come completate",
       "archiveAll": "Archivia tutte le schede",
       "archiveAllTitle": "Archiviare tutte le schede?",
-      "archiveAllMessage": "Tutte le schede di «{{title}}» saranno archiviate e nascoste dalla bacheca.",
+      "archiveAllMessage": "Le schede mostrate in «{{title}}» saranno archiviate e nascoste dalla bacheca.",
       "archive": "Archivia",
       "delete": "Elimina lista",
       "deleteTitle": "Eliminare questa lista?",

@@ -1,8 +1,8 @@
 import {useCallback} from 'react';
 
 import {saveAccount, deleteAccount} from '@/services/nextcloud/auth';
-import {revokeAppPassword, validateCredentials} from '@/services/nextcloud/nextcloud';
-import {getAccounts, refreshAccounts} from '@/hooks/useAccounts';
+import {validateCredentials} from '@/services/nextcloud/nextcloud';
+import {refreshAccounts} from '@/hooks/useAccounts';
 import {useAsyncAction} from '@/hooks/useAsyncAction';
 import {ClearDatabaseForAccount} from '@/database/DatabaseProvider';
 import {storage} from '@/storage';
@@ -42,10 +42,8 @@ export function useReconnectAccount(account: Account) {
 export function useDeleteAccount() {
     return useAsyncAction<string, { nextActiveId: string | null }>(
         useCallback(async (id: string) => {
-            const account = getAccounts().find((candidate) => candidate.id === id);
             await ClearDatabaseForAccount(id);
             await deleteAccount(id);
-            if (account?.ownsAppPassword) await revokeAppPassword(account).catch(() => undefined);
             storage.remove(`avatar:${id}`);
             const remaining = await refreshAccounts();
             return {nextActiveId: remaining.find((a) => a.id !== id)?.id ?? null};
